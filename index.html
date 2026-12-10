@@ -43,27 +43,27 @@
     display:flex; align-items:center; justify-content:center; }
   .cell.barrier-red { background:rgba(255,70,70,.13); }
   .cell.barrier-black { background:rgba(120,140,255,.13); }
-  .cell.planet-red { background:radial-gradient(circle at 40% 35%, #ff9a7a, #c22e1c 70%); }
-  .cell.planet-black { background:radial-gradient(circle at 40% 35%, #8fa3c7, #1b2340 72%); }
-  .cell.factory { background:rgba(255,217,77,.16); }
-  .cell .facNums { position:absolute; top:1px; left:0; right:0; text-align:center;
-    font-size:10px; font-weight:bold; color:#ffd94d; }
-  .cell .facIcon { font-size:20px; opacity:.9; }
+  .cell.planet-red { background:radial-gradient(circle at 50% 50%, rgba(255,110,60,.35), rgba(255,110,60,0) 72%); }
+  .cell.planet-black { background:radial-gradient(circle at 50% 50%, rgba(120,160,255,.30), rgba(120,160,255,0) 72%); }
+  .cell.factory { background:rgba(255,217,77,.10); }
+  .cell .facNums { position:absolute; bottom:1px; left:50%; transform:translateX(-50%);
+    font-size:10px; font-weight:bold; color:#ffd94d; background:rgba(0,0,0,.68);
+    border:1px solid rgba(255,217,77,.75); border-radius:8px; padding:0 5px; line-height:1.35;
+    white-space:nowrap; z-index:3; }
+  .cell .artSvg { position:absolute; inset:1%; width:98%; height:98%; pointer-events:none; }
+  @keyframes colonyBlink { 0%,100% { opacity:1; } 50% { opacity:.15; } }
+  .blinkLight { animation:colonyBlink 1.6s ease-in-out infinite; }
+  .blinkLight2 { animation:colonyBlink 2.3s ease-in-out infinite; }
   .cell.hl { outline:3px solid #57e389; outline-offset:-3px; cursor:pointer; }
   .cell.hl-cap { outline:3px solid #ff5252; outline-offset:-3px; cursor:pointer; }
-  .piece { position:absolute; inset:7%; border-radius:9px; cursor:pointer;
-    box-shadow:0 2px 6px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.25); }
-  .piece.red { background:linear-gradient(150deg,#e8483a,#8f1d12); }
-  .piece.black { background:linear-gradient(150deg,#3a4668,#10162b); }
-  .piece.shield { opacity:.75; border:2px dashed #cfd8ff; }
-  .piece.selected { outline:3px solid #ffd94d; }
-  .piece .arrow { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    font-size:19px; color:rgba(255,255,255,.92); text-shadow:0 1px 3px #000; }
-  .piece .mark { position:absolute; right:1px; top:0; font-size:13px; color:#ffd94d; }
-  .piece .tmark { position:absolute; left:2px; top:0; font-size:11px; color:#d18cff; }
-  .dev { position:absolute; width:15%; height:15%; transform:translate(-50%,-50%); }
-  .dev.move { background:#ffb02e; clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%); }
-  .dev.accel { background:#39d5ff; border-radius:50%; box-shadow:0 0 6px #39d5ff; }
+  .piece { position:absolute; inset:2%; cursor:pointer; z-index:2;
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.75)); }
+  .piece.shield { opacity:.92; }
+  .piece.selected { filter:drop-shadow(0 0 5px #ffd94d) drop-shadow(0 0 11px rgba(255,217,77,.8)); }
+  .piece .fighterRot { position:absolute; inset:0; }
+  .piece svg, .bigFighter svg, .rotFighter svg { width:100%; height:100%; display:block; }
+  .piece .tmark { position:absolute; left:0; top:-2px; font-size:12px; color:#e0aaff;
+    text-shadow:0 0 4px #7b2cbf, 0 1px 2px #000; z-index:4; }
   #turnBanner { text-align:center; font-size:18px; font-weight:bold; padding:8px; border-radius:12px;
     background:rgba(20,30,80,.7); margin:8px 0; }
   #turnBanner.red { color:#ff9a8a; } #turnBanner.black { color:#aebfff; }
@@ -75,10 +75,22 @@
     color:#fff; font-size:14px; font-weight:bold; cursor:pointer; }
   .handPiece.on { border-color:#ffd94d; }
   /* slot editor */
-  .slotGrid { display:grid; grid-template-columns:repeat(3,52px); gap:5px; justify-content:center; margin:8px 0; }
-  .slot { width:52px; height:52px; border-radius:10px; border:2px solid #445; background:#101736;
-    display:flex; align-items:center; justify-content:center; font-size:21px; cursor:pointer; color:#fff; }
-  .slot.center { cursor:default; font-size:15px; font-weight:bold; }
+  .slotGrid { display:grid; grid-template-columns:repeat(3,72px); gap:6px; justify-content:center; margin:8px 0; }
+  @media (max-width:380px){ .slotGrid { grid-template-columns:repeat(3,64px); } .slot { width:64px; height:64px; } }
+  .slot { width:72px; height:72px; border-radius:12px; border:2px solid #445; background:#101736;
+    display:flex; align-items:center; justify-content:center; font-size:21px; cursor:pointer; color:#fff;
+    position:relative; }
+  .slot.empty { border-style:dashed; background:rgba(16,23,54,.55); }
+  .slot .dirLabel { position:absolute; top:2px; left:5px; font-size:10.5px; font-weight:bold;
+    color:#9fb4ff; line-height:1.1; pointer-events:none; }
+  .slot .devIcon { width:34px; height:34px; pointer-events:none; }
+  .slot .devIcon svg { width:100%; height:100%; display:block; }
+  .slot.center { cursor:default; border-color:#33448f; background:radial-gradient(circle at 50% 50%, #1b2650, #0a0f2c 78%); }
+  .bigFighter { width:92%; height:92%; transition:transform .35s ease; }
+  .rotStage { display:flex; align-items:center; justify-content:center; margin:6px 0; }
+  .rotFighter { width:132px; height:132px; transition:transform .35s ease;
+    filter:drop-shadow(0 0 10px rgba(255,217,77,.35)); }
+  .handPiece svg { width:18px; height:18px; vertical-align:-4px; margin-right:4px; }
   /* overlays */
   .overlay { position:fixed; inset:0; z-index:60; background:rgba(3,5,16,.94);
     display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; }
@@ -98,7 +110,8 @@
   }
   #crawlHint { position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#8899cc; font-size:13px; }
   .tutStep { font-size:16px; line-height:1.8; max-width:440px; min-height:150px; }
-  .tutIcon { font-size:52px; margin:8px 0; }
+  .tutIcon { font-size:52px; margin:8px 0; min-height:76px; display:flex; align-items:center; justify-content:center; }
+  .tutIcon svg { height:76px; width:auto; }
 </style>
 </head>
 <body>
@@ -209,8 +222,9 @@
 'use strict';
 const SS_DIRS = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]]; // 0=N, clockwise
 const SS_PLANETS = { red:{x:6,y:0}, black:{x:0,y:6} };
-// TODO-confirm: factory dice numbers are not legible in the PDF.
-const SS_FACTORIES = [ {x:1,y:1,nums:[2,5]}, {x:3,y:3,nums:[3,4]}, {x:5,y:5,nums:[2,5]} ];
+// Factory dice numbers confirmed by Umeda (2026-12-11):
+// center {2,4,6}, outer factories {1,2} and {5,6} (1/3 probability each).
+const SS_FACTORIES = [ {x:1,y:1,nums:[1,2]}, {x:3,y:3,nums:[2,4,6]}, {x:5,y:5,nums:[5,6]} ];
 const SS_OTHER = { red:'black', black:'red' };
 function ssInBoard(x,y){ return x>=0 && x<7 && y>=0 && y<7; }
 function ssBarrierCells(side){
@@ -730,6 +744,7 @@ let settingDraft = null;    // {pieceId, dev[]}
 let deployPieceId = null;
 let pendingEquip = null;    // {pieceId, side}
 let peekSide = null;
+let rotatePreview = null; // {pieceId, orig, facing, angle}
 let logLines = [];
 
 function showScreen(name){
@@ -762,22 +777,190 @@ function traitorVisible(p){
 }
 
 /* ================= BOARD RENDER ================= */
-const DEV_POS = [[50,4],[86,14],[96,50],[86,86],[50,96],[14,86],[4,50],[14,14]]; // by absolute dir
-function pieceHTML(p){
-  let h = '<div class="piece '+p.side+(p.shield?' shield':'')+(p.id===selectedId?' selected':'')+'" data-pid="'+p.id+'">';
-  if (!p.shield){
-    h += '<div class="arrow" style="transform:rotate('+(p.facing*45)+'deg)">▲</div>';
-    for (let rel=0; rel<8; rel++){
-      const dev = p.dev[rel];
-      if (!dev) continue;
-      const abs = (p.facing+rel)%8;
-      const [lx,ly] = DEV_POS[abs];
-      h += '<div class="dev '+(dev===1?'move':'accel')+'" style="left:'+lx+'%;top:'+ly+'%"></div>';
-    }
+const DEV_POS = [[50,10],[84,16],[91,50],[84,84],[50,91],[16,84],[9,50],[16,16]]; // by relative slot
+const DIR_NAMES = ['北','北東','東','南東','南','南西','西','北西'];
+const DIR_ARROWS = ['↑','↗','→','↘','↓','↙','←','↖'];
+let svgUid = 0;
+let previewFacing = null; // {id, facing} while rotate-previewing on the board
+function hexPoints(cx, cy, r){
+  const pts = [];
+  for (let i=0;i<6;i++){ const a = Math.PI/3*i - Math.PI/2;
+    pts.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)); }
+  return pts.join(' ');
+}
+function deviceSVG(dev, cx, cy, r){
+  if (dev===1) return '<polygon points="'+hexPoints(cx,cy,r)+'" fill="#ffb02e" stroke="#fff" stroke-width="1.8"/>'+
+    '<polygon points="'+hexPoints(cx,cy,r*0.45)+'" fill="#ffe1a8"/>';
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#39d5ff" stroke="#fff" stroke-width="1.8"/>'+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.45)+'" fill="#e6fbff"/>';
+}
+function deviceIconSVG(dev){
+  return '<svg viewBox="0 0 40 40" aria-hidden="true">'+deviceSVG(dev,20,20,15)+'</svg>';
+}
+// Square one-seater space fighter, nose pointing up (north). Rotate the wrapper for facing.
+function fighterSVG(side, kind, dev){
+  const uid = ++svgUid;
+  const c = side==='red'
+    ? { h1:'#ff7a5c', h2:'#c22e1c', h3:'#6e1408', wing:'#7c1a0e', accent:'#ffb02e', trim:'rgba(255,255,255,.75)' }
+    : { h1:'#64769f', h2:'#232f52', h3:'#0a0f22', wing:'#131c38', accent:'#39d5ff', trim:'rgba(190,215,255,.8)' };
+  const cmd = kind==='commander';
+  let h = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>'+
+    '<linearGradient id="hull'+uid+'" x1="0" y1="0" x2="0.7" y2="1">'+
+    '<stop offset="0" stop-color="'+c.h1+'"/><stop offset="0.55" stop-color="'+c.h2+'"/>'+
+    '<stop offset="1" stop-color="'+c.h3+'"/></linearGradient>'+
+    '<radialGradient id="can'+uid+'" cx="0.38" cy="0.3" r="0.9">'+
+    '<stop offset="0" stop-color="#eaf9ff"/><stop offset="0.45" stop-color="#57c7ef"/>'+
+    '<stop offset="1" stop-color="#0b3d66"/></radialGradient></defs>';
+  // engine flame
+  h += '<polygon points="41,84 59,84 50,99" fill="#ffd94d" opacity="0.9"/>'+
+       '<polygon points="45,84 55,84 50,94" fill="#fff3c4"/>';
+  // wings (swept side panels with tip lights)
+  h += '<polygon points="26,52 4,86 26,86 31,64" fill="'+c.wing+'" stroke="'+c.trim+'" stroke-width="1.6"/>'+
+       '<polygon points="74,52 96,86 74,86 69,64" fill="'+c.wing+'" stroke="'+c.trim+'" stroke-width="1.6"/>'+
+       '<circle cx="9" cy="82" r="2.6" fill="'+c.accent+'"/><circle cx="91" cy="82" r="2.6" fill="'+c.accent+'"/>';
+  // square hull
+  h += '<rect x="23" y="17" width="54" height="68" rx="11" fill="url(#hull'+uid+')" stroke="'+
+       (cmd?'#ffd94d':c.trim)+'" stroke-width="'+(cmd?3:2)+'"/>';
+  // nose cone (clear facing direction)
+  h += '<polygon points="39,19 61,19 50,1" fill="'+c.h1+'" stroke="#fff" stroke-width="1.8"/>'+
+       '<circle cx="50" cy="8" r="2.4" fill="#fff"/>';
+  // canopy (one-seater cockpit)
+  h += '<ellipse cx="50" cy="41" rx="11.5" ry="16" fill="url(#can'+uid+')" stroke="rgba(255,255,255,.9)" stroke-width="1.6"/>'+
+       '<ellipse cx="46" cy="34" rx="3.6" ry="6" fill="rgba(255,255,255,.75)"/>';
+  // intakes + panel lines
+  h += '<rect x="27" y="58" width="8" height="18" rx="2" fill="'+c.h3+'" stroke="'+c.trim+'" stroke-width="1"/>'+
+       '<rect x="65" y="58" width="8" height="18" rx="2" fill="'+c.h3+'" stroke="'+c.trim+'" stroke-width="1"/>'+
+       '<line x1="27" y1="24" x2="73" y2="24" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/>'+
+       '<line x1="27" y1="79" x2="73" y2="79" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/>';
+  if (cmd){
+    h += '<polygon points="50,60 53.2,67.2 61,68 55.2,72.8 57,80.4 50,76.2 43,80.4 44.8,72.8 39,68 46.8,67.2"'+
+         ' fill="#ffd94d" stroke="#8a6100" stroke-width="1.2"/>';
   } else {
-    h += '<div class="arrow">🛡</div>';
+    h += '<circle cx="50" cy="69" r="4.6" fill="'+c.accent+'" stroke="#fff" stroke-width="1.3"/>';
   }
-  if (p.kind==='commander' && !p.shield) h += '<div class="mark">★</div>';
+  // equipped devices in the 8 slots (relative to facing)
+  if (dev) for (let rel=0; rel<8; rel++){
+    if (!dev[rel]) continue;
+    const [lx,ly] = DEV_POS[rel];
+    h += deviceSVG(dev[rel], lx, ly, 7.6);
+  }
+  h += '</svg>';
+  return h;
+}
+function shieldSVG(side){
+  const uid = ++svgUid;
+  const c = side==='red' ? ['#ff9a7a','#8f1d12'] : ['#8fa3c7','#141b31'];
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>'+
+    '<linearGradient id="sh'+uid+'" x1="0" y1="0" x2="1" y2="1">'+
+    '<stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs>'+
+    '<polygon points="'+hexPoints(50,50,42)+'" fill="url(#sh'+uid+')" stroke="#cfd8ff" stroke-width="3"/>'+
+    '<polygon points="'+hexPoints(50,50,30)+'" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2.4"/>'+
+    '<polygon points="'+hexPoints(50,50,13)+'" fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="1.6"/></svg>';
+}
+function planetSVG(side){
+  const uid = ++svgUid;
+  if (side==='red'){
+    return '<svg class="artSvg" viewBox="0 0 100 100" aria-hidden="true"><defs>'+
+      '<radialGradient id="pl'+uid+'" cx="0.35" cy="0.3" r="0.95">'+
+      '<stop offset="0" stop-color="#ffe3b3"/><stop offset="0.35" stop-color="#ff7a4d"/>'+
+      '<stop offset="0.68" stop-color="#d63a1e"/><stop offset="1" stop-color="#5e0f08"/></radialGradient>'+
+      '<clipPath id="pc'+uid+'"><circle cx="50" cy="52" r="34"/></clipPath></defs>'+
+      '<circle cx="50" cy="52" r="40" fill="none" stroke="rgba(255,140,90,.28)" stroke-width="5"/>'+
+      '<circle cx="50" cy="52" r="36.5" fill="none" stroke="rgba(255,170,110,.65)" stroke-width="2.4"/>'+
+      '<circle cx="50" cy="52" r="34" fill="url(#pl'+uid+')"/>'+
+      '<g clip-path="url(#pc'+uid+')">'+
+      '<ellipse cx="38" cy="40" rx="13" ry="6" fill="rgba(110,20,8,.45)"/>'+
+      '<ellipse cx="63" cy="60" rx="16" ry="7" fill="rgba(110,20,8,.4)"/>'+
+      '<ellipse cx="45" cy="72" rx="11" ry="5" fill="rgba(255,200,140,.35)"/>'+
+      '<circle cx="60" cy="38" r="4.4" fill="rgba(90,15,5,.55)"/><circle cx="34" cy="58" r="3.2" fill="rgba(90,15,5,.5)"/>'+
+      '<circle cx="52" cy="50" r="2.4" fill="rgba(90,15,5,.5)"/>'+
+      '<ellipse cx="50" cy="20" rx="15" ry="5" fill="rgba(255,240,220,.85)"/>'+
+      '<ellipse cx="72" cy="52" rx="20" ry="36" fill="rgba(40,0,0,.34)"/></g>'+
+      '<circle cx="83" cy="17" r="6" fill="#c9cfdd"/><circle cx="81" cy="15" r="1.8" fill="#9aa3b8"/></svg>';
+  }
+  return '<svg class="artSvg" viewBox="0 0 100 100" aria-hidden="true"><defs>'+
+    '<radialGradient id="pl'+uid+'" cx="0.35" cy="0.3" r="0.95">'+
+    '<stop offset="0" stop-color="#e6efff"/><stop offset="0.38" stop-color="#5d6f9e"/>'+
+    '<stop offset="0.75" stop-color="#1c2440"/><stop offset="1" stop-color="#04060f"/></radialGradient>'+
+    '<clipPath id="pc'+uid+'"><circle cx="50" cy="50" r="32"/></clipPath></defs>'+
+    '<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(130,175,255,.30)" stroke-width="5"/>'+
+    '<ellipse cx="50" cy="54" rx="47" ry="13" fill="none" stroke="rgba(160,190,255,.55)" stroke-width="4.4"/>'+
+    '<circle cx="50" cy="50" r="32" fill="url(#pl'+uid+')"/>'+
+    '<g clip-path="url(#pc'+uid+')">'+
+    '<ellipse cx="38" cy="38" rx="14" ry="7" fill="rgba(10,16,38,.55)"/>'+
+    '<ellipse cx="62" cy="62" rx="15" ry="7" fill="rgba(10,16,38,.5)"/>'+
+    '<ellipse cx="50" cy="21" rx="13" ry="4.6" fill="rgba(230,242,255,.8)"/>'+
+    '<ellipse cx="71" cy="50" rx="19" ry="34" fill="rgba(0,0,10,.42)"/>'+
+    '<circle cx="36" cy="52" r="1.5" fill="#8be9ff"/><circle cx="44" cy="62" r="1.3" fill="#8be9ff"/>'+
+    '<circle cx="30" cy="44" r="1.2" fill="#ffe9a8"/><circle cx="52" cy="44" r="1.2" fill="#8be9ff"/></g>'+
+    '<path d="M 4 57 A 47 13 0 0 0 96 57" fill="none" stroke="rgba(190,215,255,.9)" stroke-width="4.4"/>'+
+    '<circle cx="50" cy="50" r="34.5" fill="none" stroke="rgba(150,195,255,.6)" stroke-width="2.2"/></svg>';
+}
+function colonySVG(){
+  const uid = ++svgUid;
+  let windows = '';
+  for (let i=0;i<10;i++){
+    const a = Math.PI*2*i/10 + 0.31;
+    windows += '<circle class="'+(i%2?'blinkLight':'blinkLight2')+'" cx="'+(50+26*Math.cos(a)).toFixed(1)+
+      '" cy="'+(48+26*Math.sin(a)).toFixed(1)+'" r="2" fill="#ffe9a8"/>';
+  }
+  return '<svg class="artSvg" viewBox="0 0 100 100" aria-hidden="true"><defs>'+
+    '<radialGradient id="hub'+uid+'" cx="0.38" cy="0.32" r="0.95">'+
+    '<stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#aebbd6"/>'+
+    '<stop offset="1" stop-color="#3c4a6e"/></radialGradient></defs>'+
+    // solar panel wings
+    '<rect x="1" y="39" width="23" height="18" rx="2" fill="#173a8f" stroke="#7dd3fc" stroke-width="1.6"/>'+
+    '<rect x="76" y="39" width="23" height="18" rx="2" fill="#173a8f" stroke="#7dd3fc" stroke-width="1.6"/>'+
+    '<path d="M8.7 39v18M16.3 39v18M1 48h23M83.7 39v18M91.3 39v18M76 48h23" stroke="rgba(125,211,252,.75)" stroke-width="1.2"/>'+
+    '<line x1="24" y1="48" x2="38" y2="48" stroke="#cbd5e1" stroke-width="3"/>'+
+    '<line x1="62" y1="48" x2="76" y2="48" stroke="#cbd5e1" stroke-width="3"/>'+
+    // docking arms top/bottom
+    '<rect x="46.5" y="4" width="7" height="15" rx="2" fill="#8fa3c7" stroke="#e2e8f0" stroke-width="1.2"/>'+
+    '<rect x="46.5" y="77" width="7" height="13" rx="2" fill="#8fa3c7" stroke="#e2e8f0" stroke-width="1.2"/>'+
+    '<circle class="blinkLight" cx="50" cy="5" r="2.6" fill="#ff6b6b"/>'+
+    '<circle class="blinkLight2" cx="50" cy="89" r="2.4" fill="#57e389"/>'+
+    // colony ring
+    '<circle cx="50" cy="48" r="26" fill="none" stroke="#5b6b8f" stroke-width="9"/>'+
+    '<circle cx="50" cy="48" r="26" fill="none" stroke="#cbd5e1" stroke-width="6.4"/>'+
+    '<circle cx="50" cy="48" r="26" fill="none" stroke="#ffd94d" stroke-width="6.4" stroke-dasharray="7 26" opacity="0.85"/>'+
+    windows +
+    // spokes + hub
+    '<path d="M50 22v15M50 59v15M24 48h15M61 48h15" stroke="#8fa3c7" stroke-width="3.4"/>'+
+    '<circle cx="50" cy="48" r="12" fill="url(#hub'+uid+')" stroke="#e2e8f0" stroke-width="1.8"/>'+
+    '<circle cx="50" cy="48" r="5.6" fill="#39d5ff" stroke="#e6fbff" stroke-width="1.4"/>'+
+    '<circle cx="47.8" cy="45.8" r="1.8" fill="#fff"/></svg>';
+}
+// Large setting panel: slots are placed by ABSOLUTE board direction (top = north),
+// center fighter is rotated to its facing, so each slot's board direction is obvious.
+function slotPanelHTML(side, kind, facing, devArr, dataAttr, opts){
+  opts = opts || {};
+  const gridAbs = [7,0,1,6,-1,2,5,4,3];
+  let h = '<div class="slotGrid">';
+  gridAbs.forEach(abs=>{
+    if (abs<0){
+      h += '<div class="slot center"><div class="bigFighter" style="transform:rotate('+(facing*45)+'deg)">'+
+           fighterSVG(side, kind, devArr)+'</div></div>';
+      return;
+    }
+    const rel = (abs - facing + 8) % 8;
+    const dev = devArr[rel];
+    h += '<div class="slot'+(dev?'':' empty')+'" '+dataAttr+'="'+rel+'" title="'+DIR_NAMES[abs]+'">'+
+         '<span class="dirLabel">'+DIR_ARROWS[abs]+DIR_NAMES[abs]+'</span>'+
+         (dev ? '<span class="devIcon">'+deviceIconSVG(dev)+'</span>'
+              : '<span style="color:#5a6b96;font-size:24px">＋</span>')+'</div>';
+  });
+  h += '</div>';
+  return h;
+}
+function pieceHTML(p){
+  const facing = (previewFacing && previewFacing.id===p.id) ? previewFacing.facing : p.facing;
+  let h = '<div class="piece '+p.side+(p.shield?' shield':'')+(p.id===selectedId?' selected':'')+'" data-pid="'+p.id+'">';
+  if (p.shield){
+    h += shieldSVG(p.side);
+  } else {
+    h += '<div class="fighterRot" style="transform:rotate('+(facing*45)+'deg)">'+
+         fighterSVG(p.side, p.kind, p.dev)+'</div>';
+  }
   if (traitorVisible(p)) h += '<div class="tmark">◆</div>';
   h += '</div>';
   return h;
@@ -790,10 +973,10 @@ function renderBoardInto(el, state, opts){
     if (ssInBarrier('red',x,y)) cls += ' barrier-red';
     if (ssInBarrier('black',x,y)) cls += ' barrier-black';
     let inner = '';
-    if (x===SS_PLANETS.red.x && y===SS_PLANETS.red.y){ cls += ' planet-red'; inner = '🔴'; }
-    if (x===SS_PLANETS.black.x && y===SS_PLANETS.black.y){ cls += ' planet-black'; inner = '🌍'; }
+    if (x===SS_PLANETS.red.x && y===SS_PLANETS.red.y){ cls += ' planet-red'; inner = planetSVG('red'); }
+    if (x===SS_PLANETS.black.x && y===SS_PLANETS.black.y){ cls += ' planet-black'; inner = planetSVG('black'); }
     const fac = ssFactoryAt(x,y);
-    if (fac){ cls += ' factory'; inner = '<div class="facNums">'+fac.nums.join('・')+'</div><div class="facIcon">🏭</div>'; }
+    if (fac){ cls += ' factory'; inner = colonySVG()+'<div class="facNums">🎲'+fac.nums.join('・')+'</div>'; }
     const hl = highlights.find(d=>d.x===x&&d.y===y);
     if (hl) cls += hl.capture ? ' hl-cap' : ' hl';
     const p = state ? ssPieceAt(state,x,y) : null;
@@ -828,7 +1011,8 @@ function renderHand(){
   if (hand.length && humanTurn()){
     h += '<div class="handRow">' + hand.map(p =>
       '<button class="handPiece'+(p.id===deployPieceId?' on':'')+'" data-hand="'+p.id+'">'+
-      (ssDeployKind(p)==='shield' ? '🛡 盾を配置' : '🚀 機体を配置')+'</button>').join('') + '</div>';
+      (ssDeployKind(p)==='shield' ? shieldSVG(p.side)+'盾を配置'
+                                   : fighterSVG(p.side, p.kind, null)+'機体を配置')+'</button>').join('') + '</div>';
   }
   area.innerHTML = h;
   area.querySelectorAll('[data-hand]').forEach(b => {
@@ -838,6 +1022,7 @@ function renderHand(){
 function setMsg(t){ $('gameMsg').textContent = t; }
 function clearSelection(){
   selectedId = null; highlights = []; settingDraft = null; deployPieceId = null;
+  previewFacing = null; rotatePreview = null;
   if (uiPhase!=='busy') uiPhase = 'idle';
   $('actionArea').innerHTML = '';
 }
@@ -914,16 +1099,9 @@ function showDice(diceEvents, done){
 }
 function renderEquipChoice(piece){
   const area = $('actionArea');
-  let h = '<div class="slotGrid">';
-  const pos = [[7,0,1],[6,-1,2],[5,4,3]]; // rel slots by grid position rows
-  const gridRel = [7,0,1,6,-1,2,5,4,3];
-  gridRel.forEach(rel=>{
-    if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
-    const abs = (piece.facing+rel)%8;
-    const dev = piece.dev[rel];
-    h += '<div class="slot" data-equip="'+rel+'">'+(dev===1?'⬢':dev===2?'●':'＋')+'</div>';
-  });
-  h += '</div><button class="btn small" id="equipSkipBtn">装備せずストックへ</button>';
+  let h = '<div class="msg">装備する向きを選んでください（マスの位置＝盤面の方向）</div>';
+  h += slotPanelHTML(piece.side, piece.kind, piece.facing, piece.dev, 'data-equip');
+  h += '<button class="btn small" id="equipSkipBtn">装備せずストックへ</button>';
   area.innerHTML = h;
   area.querySelectorAll('[data-equip]').forEach(el=>{
     el.onclick = () => {
@@ -992,7 +1170,7 @@ function finishTurnCpu(){
 
 /* ================= GAME INTERACTION ================= */
 function onGameCell(x, y){
-  if (!humanTurn()) return;
+  if (!humanTurn() || uiPhase==='rotatePreview') return;
   ac(); bgmStart();
   const hl = highlights.find(d=>d.x===x&&d.y===y);
   if (hl && uiPhase==='deployTarget'){ doDeployAt(x,y); return; }
@@ -1032,36 +1210,67 @@ function renderActionButtons(p){
   if (eb) eb.onclick = () => { cmdFirstDone = null; finishTurn(); };
 }
 function renderRotatePad(p){
+  // Two-step rotate: preview with ⟲/⟳ buttons, then 確定 commits (1 action),
+  // キャンセル restores the original facing without consuming the turn.
+  rotatePreview = { pieceId:p.id, orig:p.facing, facing:p.facing, angle:p.facing*45 };
+  previewFacing = { id:p.id, facing:p.facing };
+  uiPhase = 'rotatePreview';
+  highlights = ssMovesFor(st, p, p.facing);
   const area = $('actionArea');
-  const arrows = ['↖','↑','↗','←','🚀','→','↙','↓','↘'];
-  const dirs = [7,0,1,6,-1,2,5,4,3];
-  let h = '<div class="msg">向きを選んでください</div><div class="slotGrid">';
-  dirs.forEach(d=>{
-    if (d<0){ h += '<div class="slot center">🚀</div>'; return; }
-    h += '<div class="slot" data-dir="'+d+'">'+arrows[dirs.indexOf(d)]+'</div>';
-  });
-  h += '</div><button class="btn small" id="rotateCancelBtn">やめる</button>';
+  let h = '<div class="msg" id="rotMsg"></div>';
+  h += '<div class="rotStage"><div class="rotFighter" id="rotFighter" style="transform:rotate('+(p.facing*45)+'deg)">'+
+       fighterSVG(p.side, p.kind, p.dev)+'</div></div>';
+  h += '<div class="row"><button class="btn small" id="rotLeftBtn">⟲ 左へ45°</button>'+
+       '<button class="btn small" id="rotRightBtn">右へ45° ⟳</button></div>';
+  h += '<div class="row"><button class="btn small" id="rotateCancelBtn">キャンセル</button>'+
+       '<button class="btn small gold" id="rotateOkBtn" disabled>確定（1手使う）</button></div>';
   area.innerHTML = h;
-  area.querySelectorAll('[data-dir]').forEach(el=>{
-    el.onclick = () => {
-      const dir = +el.dataset.dir;
-      if (dir === p.facing){ selectPiece(p); return; }
-      const events = ssDoRotate(st, p, dir);
-      describeEvents(events, st.turn);
-      if (p.kind==='commander' && !cmdFirstDone){
-        cmdFirstDone = 'rotate';
-        highlights = ssMovesFor(st,p);
-        uiPhase = 'cmdSecond';
-        setMsg('指揮官：続けて移動できます（移動先をタップ）');
-        renderActionButtons(p);
-        renderGame();
-      } else {
-        cmdFirstDone = null;
-        finishTurn();
-      }
-    };
-  });
-  $('rotateCancelBtn').onclick = () => selectPiece(p);
+  const updateRotMsg = () => {
+    $('rotMsg').innerHTML = '向き変更プレビュー：'+DIR_NAMES[rotatePreview.orig]+' → <b>'+
+      DIR_NAMES[rotatePreview.facing]+'</b><br>緑マスが新しい向きでの移動範囲です';
+    $('rotateOkBtn').disabled = rotatePreview.facing === rotatePreview.orig;
+  };
+  const stepRotate = delta => {
+    const prevAngle = rotatePreview.angle;
+    rotatePreview.angle += delta*45;
+    rotatePreview.facing = ((Math.round(rotatePreview.angle/45)%8)+8)%8;
+    previewFacing = { id:p.id, facing:rotatePreview.facing };
+    highlights = ssMovesFor(st, p, rotatePreview.facing);
+    SE.rotate();
+    renderGame();
+    const el = document.querySelector('.piece[data-pid="'+p.id+'"] .fighterRot');
+    if (el && el.animate) el.animate(
+      [{ transform:'rotate('+prevAngle+'deg)' }, { transform:'rotate('+rotatePreview.angle+'deg)' }],
+      { duration:320, easing:'ease' });
+    $('rotFighter').style.transform = 'rotate('+rotatePreview.angle+'deg)';
+    updateRotMsg();
+  };
+  $('rotLeftBtn').onclick = () => stepRotate(-1);
+  $('rotRightBtn').onclick = () => stepRotate(1);
+  $('rotateCancelBtn').onclick = () => {
+    previewFacing = null; rotatePreview = null;
+    selectPiece(p);
+  };
+  $('rotateOkBtn').onclick = () => {
+    if (rotatePreview.facing === rotatePreview.orig) return;
+    const events = ssDoRotate(st, p, rotatePreview.facing);
+    previewFacing = null; rotatePreview = null;
+    describeEvents(events, st.turn);
+    if (p.kind==='commander' && !cmdFirstDone){
+      cmdFirstDone = 'rotate';
+      selectedId = p.id;
+      highlights = ssMovesFor(st,p);
+      uiPhase = 'cmdSecond';
+      setMsg('指揮官：続けて移動できます（移動先をタップ）');
+      renderActionButtons(p);
+      renderGame();
+    } else {
+      cmdFirstDone = null;
+      finishTurn();
+    }
+  };
+  updateRotMsg();
+  renderGame();
 }
 function doHumanMove(x, y){
   const p = st.pieces.find(q=>q.id===selectedId);
@@ -1102,17 +1311,10 @@ function settingAccounting(p, draftDev){
 function renderSettingEditor(p){
   const area = $('actionArea');
   const acc = settingAccounting(p, settingDraft.dev);
-  const gridRel = [7,0,1,6,-1,2,5,4,3];
-  let h = '<div class="msg">セッティング：マスをタップで ⬢移動装置→●加速装置→なし<br>'+
+  let h = '<div class="msg">セッティング：マスをタップで ⬢移動装置→●加速装置→なし（マスの位置＝盤面の方向、中央の機体が今の向き）<br>'+
     'ストック ⬢×'+st.stock[p.side]+'（確定後 ⬢×'+Math.max(acc.stockAfter,0)+'）'+
     (acc.ok?'':' <span style="color:#ff8a8a">装置が足りません（加速装置は移動装置3つ分）</span>')+'</div>';
-  h += '<div class="slotGrid">';
-  gridRel.forEach(rel=>{
-    if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
-    const dev = settingDraft.dev[rel];
-    h += '<div class="slot" data-slot="'+rel+'">'+(dev===1?'⬢':dev===2?'●':'・')+'</div>';
-  });
-  h += '</div>';
+  h += slotPanelHTML(p.side, p.kind, p.facing, settingDraft.dev, 'data-slot');
   // transfers from adjacent allies near same factory/planet
   const allies = st.pieces.filter(q=>q.onBoard && q.side===p.side && q.id!==p.id && !q.shield &&
     Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1 && q.dev.includes(1));
@@ -1149,7 +1351,7 @@ function renderSettingEditor(p){
 }
 /* ---- deploy ---- */
 function startDeploy(pieceId){
-  if (!humanTurn() || cmdFirstDone) return;
+  if (!humanTurn() || cmdFirstDone || uiPhase==='rotatePreview') return;
   const p = st.pieces.find(q=>q.id===pieceId);
   deployPieceId = pieceId;
   selectedId = null;
@@ -1175,13 +1377,9 @@ function doDeployAt(x, y){
     uiPhase = 'deploySlot';
     highlights = [];
     const area = $('actionArea');
-    const gridRel = [7,0,1,6,-1,2,5,4,3];
-    let h = '<div class="msg">移動装置⬢を付ける向きを選んでください</div><div class="slotGrid">';
-    gridRel.forEach(rel=>{
-      if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
-      h += '<div class="slot" data-dslot="'+rel+'">⬢</div>';
-    });
-    h += '</div>';
+    const deployFacing = st.turn==='red' ? 5 : 1;
+    let h = '<div class="msg">移動装置⬢を付ける向きを選んでください（マスの位置＝盤面の方向）</div>';
+    h += slotPanelHTML(st.turn, p.kind, deployFacing, new Array(8).fill(0), 'data-dslot');
     area.innerHTML = h;
     area.querySelectorAll('[data-dslot]').forEach(el=>{
       el.onclick = () => finishDeploy(p, x, y, +el.dataset.dslot);
@@ -1199,6 +1397,7 @@ function finishDeploy(p, x, y, slot){
 }
 /* ================= SETUP ================= */
 let setupSide = 'red', setupArr = [], setupSel = 0, setupCallback = null;
+let setupPreview = null; // {orig, angle} while previewing facing in setup
 function startSetup(side, callback){
   setupSide = side;
   setupArr = ssRandomSetup(side);
@@ -1233,6 +1432,7 @@ function renderSetup(){
   renderSetupEditor();
 }
 function onSetupCell(x, y){
+  if (setupPreview) return; // confirm/cancel the facing preview first
   ac();
   const idx = setupArr.findIndex(s=>s.x===x&&s.y===y);
   if (idx>=0){ setupSel = idx; SE.select(); renderSetup(); return; }
@@ -1244,15 +1444,42 @@ function onSetupCell(x, y){
 function renderSetupEditor(){
   const s = setupArr[setupSel];
   const kindName = s.kind==='commander' ? '★指揮官' : s.kind==='traitor' ? '◆反逆者' : 'SIKAKU';
-  const gridRel = [7,0,1,6,-1,2,5,4,3];
-  let h = '<div class="msg">選択中：'+kindName+'（向き '+
-    ['北','北東','東','南東','南','南西','西','北西'][s.facing]+'）装置はマスタップで付け外し</div>';
-  h += '<div class="slotGrid">';
-  gridRel.forEach(rel=>{
-    if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
-    h += '<div class="slot" data-sslot="'+rel+'">'+(s.dev[rel]?'⬢':'・')+'</div>';
-  });
-  h += '</div><div class="row">';
+  if (setupPreview){
+    // Facing preview: rotate with buttons, 確定 keeps it, キャンセル restores.
+    let h = '<div class="msg">向きプレビュー：'+kindName+' '+DIR_NAMES[setupPreview.orig]+' → <b>'+
+      DIR_NAMES[s.facing]+'</b></div>';
+    h += '<div class="rotStage"><div class="rotFighter" id="setupRotFighter" style="transform:rotate('+
+      setupPreview.angle+'deg)">'+fighterSVG(setupSide, s.kind, s.dev)+'</div></div>';
+    h += '<div class="row"><button class="btn small" id="setupRotLBtn">⟲ 左へ45°</button>'+
+         '<button class="btn small" id="setupRotRBtn">右へ45° ⟳</button></div>';
+    h += '<div class="row"><button class="btn small" id="setupRotCancelBtn">キャンセル</button>'+
+         '<button class="btn small gold" id="setupRotOkBtn">この向きで確定</button></div>';
+    $('setupEditor').innerHTML = h;
+    const step = delta => {
+      const prevAngle = setupPreview.angle;
+      setupPreview.angle += delta*45;
+      s.facing = ((Math.round(setupPreview.angle/45)%8)+8)%8;
+      SE.rotate();
+      renderSetup();
+      const el = $('setupRotFighter');
+      if (el && el.animate) el.animate(
+        [{ transform:'rotate('+prevAngle+'deg)' }, { transform:'rotate('+setupPreview.angle+'deg)' }],
+        { duration:320, easing:'ease' });
+      const bp = document.querySelector('#setupBoard .piece[data-pid="'+setupSel+'"] .fighterRot');
+      if (bp && bp.animate) bp.animate(
+        [{ transform:'rotate('+prevAngle+'deg)' }, { transform:'rotate('+setupPreview.angle+'deg)' }],
+        { duration:320, easing:'ease' });
+    };
+    $('setupRotLBtn').onclick = () => step(-1);
+    $('setupRotRBtn').onclick = () => step(1);
+    $('setupRotCancelBtn').onclick = () => { s.facing = setupPreview.orig; setupPreview = null; renderSetup(); };
+    $('setupRotOkBtn').onclick = () => { setupPreview = null; SE.select(); renderSetup(); };
+    return;
+  }
+  let h = '<div class="msg">選択中：'+kindName+'（向き '+DIR_NAMES[s.facing]+
+    '）装置はマスタップで付け外し（マスの位置＝盤面の方向）</div>';
+  h += slotPanelHTML(setupSide, s.kind, s.facing, s.dev, 'data-sslot');
+  h += '<div class="row">';
   h += '<button class="btn small" id="rotLBtn">⟲ 向き</button>';
   h += '<button class="btn small" id="rotRBtn">向き ⟳</button>';
   if (s.kind!=='commander')
@@ -1266,8 +1493,14 @@ function renderSetupEditor(){
       SE.select(); renderSetup();
     };
   });
-  $('rotLBtn').onclick = () => { s.facing = (s.facing+7)%8; SE.rotate(); renderSetup(); };
-  $('rotRBtn').onclick = () => { s.facing = (s.facing+1)%8; SE.rotate(); renderSetup(); };
+  const startPreview = delta => {
+    setupPreview = { orig:s.facing, angle:s.facing*45 };
+    renderSetupEditor();
+    const btn = delta<0 ? $('setupRotLBtn') : $('setupRotRBtn');
+    if (btn) btn.onclick();
+  };
+  $('rotLBtn').onclick = () => startPreview(-1);
+  $('rotRBtn').onclick = () => startPreview(1);
   const tb = $('traitorToggleBtn');
   if (tb) tb.onclick = () => {
     if (s.kind==='traitor'){
@@ -1280,8 +1513,9 @@ function renderSetupEditor(){
     SE.select(); renderSetup();
   };
 }
-$('autoSetupBtn').onclick = () => { setupArr = ssRandomSetup(setupSide); renderSetup(); };
+$('autoSetupBtn').onclick = () => { setupPreview = null; setupArr = ssRandomSetup(setupSide); renderSetup(); };
 $('setupDoneBtn').onclick = () => {
+  if (setupPreview){ $('setupMsg').innerHTML = '<span style="color:#ff8a8a">向きを確定（またはキャンセル）してください</span>'; return; }
   const err = ssValidateSetup(setupSide, setupArr);
   if (err){ $('setupMsg').innerHTML = '<span style="color:#ff8a8a">'+err+'</span>'; return; }
   const cb = setupCallback; setupCallback = null;
@@ -1476,19 +1710,28 @@ async function syncOnline(){
 
 /* ================= TUTORIAL ================= */
 const TUT = [
-  ['🚀','SPACE SHOUGIは、赤い星と黒い星の宇宙戦争。7×7の盤で、6機の宇宙戦闘機SIKAKUを操ります。'],
-  ['🏭','盤の対角線には宇宙工場が3つ。工場を占領していると、手番の最後にサイコロを振って移動装置を生産できます（工場の数字が出たら成功）。'],
-  ['⬢','機体には8方向のスロットがあり、移動装置⬢を付けた方向へ1マス進めます。加速装置●ならその方向へどこまでも直進！装備は最大4つ（指揮官は8つ）。'],
-  ['🧭','機体には向きがあります。装置の方向は向きを基準に決まるので、「向きを変える」ことも大事な1手です。'],
-  ['★','指揮官★は2回行動できます（向き変更＋移動、または移動＋移動）。ただし捕まると即負け！'],
-  ['◆','各軍に反逆者が2機隠れています。捕まえると味方になり、自分のバリヤ内に配置して使えます。普通の機体を捕まえると盾🛡として配置できます。'],
-  ['🔧','工場や自分の惑星の上・隣では「セッティング」ができます。装置の付け替えや、移動装置3つを加速装置1つへの改造ができます（1手消費）。'],
-  ['🎲','初期配置は相手に見えないように行います。指揮官に装置2つ、残り5機に合計10個を自由に割り振り、バリヤ内に配置します。'],
-  ['🏆','勝ち方は3つ：相手の指揮官を倒す／相手の惑星を占領する／相手の指揮官以外の機体をすべて倒す。'],
+  [fighterSVG('red','plain',[1,0,1,0,0,0,1,0]),
+   'SPACE SHOUGIは、赤い星と黒い星の宇宙戦争。7×7の盤で、四角い1人乗り宇宙戦闘機SIKAKUを6機操ります。機体のとがった鼻先が「向き」です。'],
+  [colonySVG(),
+   '盤の対角線には宇宙コロニー（工場）が3つ。占領していると手番の最後にサイコロを振り、中央のコロニーは2・4・6、外側のコロニーは1・2と5・6が出たら移動装置を生産できます（どれも3分の1の確率）。'],
+  [deviceIconSVG(1)+deviceIconSVG(2),
+   '機体には8方向のスロットがあり、移動装置⬢を付けた方向へ1マス進めます。加速装置●ならその方向へどこまでも直進！装備は最大4つ（指揮官は8つ）。'],
+  [fighterSVG('black','plain',[1,1,0,0,0,0,0,1]),
+   '装置の方向は機体の向きを基準に決まります。「向きを変える」は回転ボタンでプレビュー（移動範囲も表示）してから「確定」で1手使います。キャンセルすれば手番は減りません。'],
+  [fighterSVG('red','commander',[1,1,0,0,0,0,0,0]),
+   '指揮官（金色の★）は2回行動できます（向き変更＋移動、または移動＋移動）。ただし捕まると即負け！'],
+  [shieldSVG('black'),
+   '各軍に反逆者が2機隠れています。捕まえると味方になり、自分のバリヤ内に配置して使えます。普通の機体を捕まえると盾として配置できます。'],
+  [colonySVG(),
+   'コロニーや自分の惑星の上・隣では「セッティング」ができます。大きなパネルで装置の付け替えや、移動装置3つを加速装置1つへの改造ができます（1手消費）。パネルのマスの位置が、そのまま盤面の方向です。'],
+  [planetSVG('red'),
+   '初期配置は相手に見えないように行います。指揮官に装置2つ、残り5機に合計10個を自由に割り振り、バリヤ内に配置します。向きも回転ボタンで確認してから確定できます。'],
+  [planetSVG('black'),
+   '勝ち方は3つ：相手の指揮官を倒す／相手の惑星を占領する／相手の指揮官以外の機体をすべて倒す。'],
 ];
 let tutIdx = 0;
 function showTut(){
-  $('tutIcon').textContent = TUT[tutIdx][0];
+  $('tutIcon').innerHTML = TUT[tutIdx][0];
   $('tutText').textContent = TUT[tutIdx][1];
   $('tutPrevBtn').disabled = tutIdx===0;
   $('tutNextBtn').textContent = tutIdx===TUT.length-1 ? 'はじめる ▶' : '次へ ▶';
