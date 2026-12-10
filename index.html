@@ -62,8 +62,6 @@
   .piece.selected { filter:drop-shadow(0 0 5px #ffd94d) drop-shadow(0 0 11px rgba(255,217,77,.8)); }
   .piece .fighterRot { position:absolute; inset:0; }
   .piece svg, .bigFighter svg, .rotFighter svg { width:100%; height:100%; display:block; }
-  .piece .tmark { position:absolute; left:0; top:-2px; font-size:12px; color:#e0aaff;
-    text-shadow:0 0 4px #7b2cbf, 0 1px 2px #000; z-index:4; }
   #turnBanner { text-align:center; font-size:18px; font-weight:bold; padding:8px; border-radius:12px;
     background:rgba(20,30,80,.7); margin:8px 0; }
   #turnBanner.red { color:#ff9a8a; } #turnBanner.black { color:#aebfff; }
@@ -99,19 +97,53 @@
   .overlay .btn { max-width:340px; }
   .hidden { display:none !important; }
   #diceBox { font-size:84px; }
-  #crawlWrap { position:fixed; inset:0; z-index:70; background:#000; overflow:hidden; }
-  #crawl { position:absolute; left:8%; right:8%; top:100%; color:#ffd94d; font-size:21px; line-height:1.9;
-    font-weight:bold; text-align:justify; transform-origin:50% 100%;
-    animation:crawl 46s linear forwards; }
-  @keyframes crawl {
-    0% { transform:perspective(320px) rotateX(58deg) translateY(0); opacity:1; }
-    92% { opacity:1; }
-    100% { transform:perspective(320px) rotateX(58deg) translateY(-260%); opacity:0; }
+  #crawlWrap { position:fixed; inset:0; z-index:70; background:#000; overflow:hidden;
+    perspective:340px; -webkit-perspective:340px; }
+  #crawlStage { position:absolute; inset:0; transform:rotateX(56deg);
+    -webkit-transform:rotateX(56deg); transform-origin:50% 100%;
+    -webkit-transform-origin:50% 100%;
+    -webkit-mask-image:linear-gradient(to top, #000 62%, transparent 97%);
+            mask-image:linear-gradient(to top, #000 62%, transparent 97%); }
+  #crawl { position:absolute; left:7%; right:7%; top:100%; color:#ffd94d; font-size:21px;
+    line-height:1.9; font-weight:bold; text-align:justify; white-space:pre-line;
+    will-change:transform; }
+  #crawl.run { animation:crawlMove 34s linear forwards; -webkit-animation:crawlMove 34s linear forwards; }
+  @keyframes crawlMove {
+    0% { transform:translateY(0); opacity:1; }
+    88% { opacity:1; }
+    100% { transform:translateY(calc(-100% - 115vh)); opacity:0; }
+  }
+  @-webkit-keyframes crawlMove {
+    0% { -webkit-transform:translateY(0); opacity:1; }
+    88% { opacity:1; }
+    100% { -webkit-transform:translateY(calc(-100% - 115vh)); opacity:0; }
   }
   #crawlHint { position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#8899cc; font-size:13px; }
   .tutStep { font-size:16px; line-height:1.8; max-width:440px; min-height:150px; }
   .tutIcon { font-size:52px; margin:8px 0; min-height:76px; display:flex; align-items:center; justify-content:center; }
   .tutIcon svg { height:76px; width:auto; }
+  /* manual （説明書） */
+  #manualOverlay { position:fixed; inset:0; z-index:65; background:rgba(4,6,18,.98);
+    overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #manualInner { max-width:540px; margin:0 auto; padding:18px 18px 40px; }
+  #manualInner h2 { text-align:center; color:#ffd94d; font-size:26px; letter-spacing:2px; margin:6px 0 2px; }
+  #manualInner .manSub { text-align:center; color:#9fb4ff; font-size:13px; margin:0 0 8px; }
+  #manualInner h3 { color:#ffd94d; font-size:19px; margin:26px 0 8px; padding:4px 0 4px 10px;
+    border-left:5px solid #ffd94d; background:rgba(255,217,77,.08); border-radius:0 8px 8px 0; }
+  #manualInner p { font-size:15.5px; line-height:1.9; margin:8px 0; }
+  #manualInner ul { margin:8px 0; padding-left:22px; }
+  #manualInner li { font-size:15.5px; line-height:1.85; margin:4px 0; }
+  #manualInner b.gold { color:#ffd94d; } #manualInner b.purple { color:#e0aaff; }
+  #manualInner b.red { color:#ff9a8a; } #manualInner b.blue { color:#aebfff; }
+  .manFig { display:flex; gap:10px; justify-content:center; align-items:flex-end; margin:12px 0 4px; flex-wrap:wrap; }
+  .manFig figure { margin:0; text-align:center; width:104px; }
+  .manFig figure.wide { width:150px; }
+  .manFig svg { width:100%; height:auto; display:block; }
+  .manFig figcaption { font-size:12.5px; color:#c6d2ff; margin-top:4px; line-height:1.45; }
+  .manCard { background:rgba(20,30,80,.55); border:1.5px solid #33448f; border-radius:12px;
+    padding:10px 14px; margin:10px 0; }
+  .manCard p { margin:4px 0; }
+  #manualCloseTop { position:sticky; top:10px; z-index:2; }
 </style>
 </head>
 <body>
@@ -140,7 +172,10 @@
       <input class="code" id="roomCodeInput" inputmode="numeric" maxlength="3" placeholder="123">
       <button class="btn" id="joinRoomBtn" style="flex:0 0 42%">部屋に入る</button>
     </div>
-    <button class="btn small" id="tutorialBtn">📖 チュートリアル</button>
+    <div class="row">
+      <button class="btn small" id="manualBtn">📘 説明書</button>
+      <button class="btn small" id="tutorialBtn">📖 チュートリアル</button>
+    </div>
     <button class="btn small" id="soundBtn">🔊 音 ON</button>
     <div id="playCount"></div>
   </div>
@@ -169,7 +204,7 @@
       <div id="handArea"></div>
       <div id="actionArea"></div>
       <div class="row">
-        <button class="btn small" id="peekBtn">👁 反逆者確認（長押し）</button>
+        <button class="btn small" id="manualBtn2">📘 説明書</button>
         <button class="btn small" id="quitBtn">タイトルに戻る</button>
       </div>
       <div id="log"></div>
@@ -179,8 +214,17 @@
 
 <!-- OPENING CRAWL -->
 <div id="crawlWrap" class="hidden">
-  <div id="crawl"></div>
+  <div id="crawlStage"><div id="crawl"></div></div>
   <div id="crawlHint">タップでスキップ</div>
+</div>
+
+<!-- MANUAL -->
+<div id="manualOverlay" class="hidden">
+  <div id="manualInner">
+    <button class="btn small gold" id="manualCloseTop">✕ 説明書を閉じる</button>
+    <div id="manualBody"></div>
+    <button class="btn gold" id="manualCloseBottom">✕ 説明書を閉じる</button>
+  </div>
 </div>
 
 <!-- COVER (pass-and-play privacy) -->
@@ -661,7 +705,7 @@ function tone(f0, f1, dur, type, vol, delay){
     o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+0.05);
   } catch(e){}
 }
-function noiseHit(dur, vol, delay, freq){
+function noiseHit(dur, vol, delay, freq, ftype){
   if (!soundOn) return;
   try {
     const c = ac(), t = c.currentTime + (delay||0);
@@ -670,7 +714,7 @@ function noiseHit(dur, vol, delay, freq){
     const d = buf.getChannelData(0);
     for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*(1-i/len);
     const src = c.createBufferSource(); src.buffer = buf;
-    const f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq||900;
+    const f = c.createBiquadFilter(); f.type=ftype||'lowpass'; f.frequency.value = freq||900;
     const g = c.createGain(); g.gain.value = vol;
     src.connect(f).connect(g).connect(c.destination); src.start(t);
   } catch(e){}
@@ -694,22 +738,74 @@ const BGM_CHORDS = [
   [110.00, 164.81, 220.00, 277.18], // A
 ];
 const BGM_MELODY = [587.33,0,698.46,0, 880,0,698.46,587.33, 523.25,0,659.25,0, 554.37,0,440,0];
-function bgmStart(){
-  if (bgmTimer || !soundOn) return;
-  const stepDur = 420;
-  const tick = () => {
-    if (!soundOn) return;
-    const bar = Math.floor(bgmStep/4) % 4;
-    if (bgmStep % 4 === 0){
-      BGM_CHORDS[bar].forEach(f => tone(f, f, stepDur*4/1000, 'triangle', 0.035));
-      tone(BGM_CHORDS[bar][0]/2, BGM_CHORDS[bar][0]/2, 0.5, 'sine', 0.10); // timpani-ish
-    }
-    const m = BGM_MELODY[bgmStep % 16];
-    if (m) tone(m, m, 0.38, 'sawtooth', 0.028);
-    bgmStep++;
-  };
+let bgmMode = null; // 'opening' | 'battle'
+// Brass-like stab: detuned saws through a lowpass, short heroic envelope.
+function brass(freqs, dur, vol, delay){
+  if (!soundOn) return;
+  try {
+    const c = ac(), t = c.currentTime + (delay||0);
+    const f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(2600, t);
+    f.frequency.exponentialRampToValueAtTime(900, t+dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t+0.03);
+    g.gain.setValueAtTime(vol, t+Math.max(dur-0.09,0.04));
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    f.connect(g).connect(c.destination);
+    freqs.forEach(fr => [-6,5].forEach(det => {
+      const o = c.createOscillator(); o.type='sawtooth';
+      o.frequency.value = fr; o.detune.value = det;
+      o.connect(f); o.start(t); o.stop(t+dur+0.05);
+    }));
+  } catch(e){}
+}
+// Battle BGM: original military-march loop (driving minor ostinato, brass stabs,
+// snare + timpani). 32 eighth-note steps at ~132bpm. Not based on any existing work.
+const BT_ROOT = [73.42, 73.42, 58.27, 55.00];           // D2 D2 Bb1 A1 per bar
+const BT_OST  = [0,0,12,0, 10,0,12,0];                  // semitone offsets, driving 8ths
+const BT_STAB = { 0:[293.66,440,587.33], 3:[293.66,440], 6:[349.23,440,587.33],
+                  8:[293.66,440,587.33], 11:[293.66,440], 14:[523.25,659.25],
+                  16:[233.08,349.23,466.16], 19:[233.08,349.23], 22:[293.66,466.16],
+                  24:[220,277.18,440], 27:[220,277.18], 30:[277.18,440,554.37] };
+const BT_LEAD = { 0:587.33, 4:698.46, 6:880, 8:587.33, 12:698.46, 14:1046.5,
+                  16:932.33, 20:698.46, 22:587.33, 24:554.37, 28:659.25, 30:880 };
+function battleTick(){
+  const step = bgmStep % 32, bar = Math.floor(step/8), beat = step % 8;
+  const root = BT_ROOT[bar];
+  // driving bass ostinato
+  const semi = BT_OST[beat];
+  tone(root*Math.pow(2,semi/12), root*Math.pow(2,semi/12), 0.20, 'sawtooth', 0.055);
+  tone(root*2*Math.pow(2,semi/12), root*2*Math.pow(2,semi/12), 0.16, 'square', 0.020);
+  // snare on beats 2 & 4 (eighth steps 2 and 6), ghost taps between
+  if (beat===2 || beat===6) noiseHit(0.13, 0.16, 0, 1900, 'bandpass');
+  else if (beat%2===1) noiseHit(0.05, 0.045, 0, 2400, 'bandpass');
+  // timpani hits at bar starts and pickups
+  if (beat===0) tone(root*1.5, root*0.75, 0.42, 'sine', 0.20);
+  if (beat===7) tone(root*2.25, root*1.1, 0.22, 'sine', 0.11);
+  // brass stabs + heroic lead
+  if (BT_STAB[step]) brass(BT_STAB[step], 0.30, 0.055);
+  if (BT_LEAD[step]) brass([BT_LEAD[step]], 0.42, 0.045);
+  bgmStep++;
+}
+function openingTick(){
+  const bar = Math.floor(bgmStep/4) % 4;
+  if (bgmStep % 4 === 0){
+    BGM_CHORDS[bar].forEach(f => tone(f, f, 1.68, 'triangle', 0.035));
+    tone(BGM_CHORDS[bar][0]/2, BGM_CHORDS[bar][0]/2, 0.5, 'sine', 0.10);
+  }
+  const m = BGM_MELODY[bgmStep % 16];
+  if (m) tone(m, m, 0.38, 'sawtooth', 0.028);
+  bgmStep++;
+}
+function bgmStart(modeName){
+  modeName = modeName || bgmMode || 'battle';
+  if (!soundOn){ bgmMode = modeName; return; }
+  if (bgmTimer && bgmMode === modeName) return;
+  bgmStop();
+  bgmMode = modeName; bgmStep = 0;
+  const tick = () => { if (soundOn) (bgmMode==='battle' ? battleTick : openingTick)(); };
   tick();
-  bgmTimer = setInterval(tick, stepDur);
+  bgmTimer = setInterval(tick, bgmMode==='battle' ? 227 : 420);
 }
 function bgmStop(){ if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; } }
 
@@ -743,7 +839,7 @@ let cmdFirstDone = null;    // 'rotate' | 'move' for commander two-action
 let settingDraft = null;    // {pieceId, dev[]}
 let deployPieceId = null;
 let pendingEquip = null;    // {pieceId, side}
-let peekSide = null;
+let traitorShowSide = null; // setup screen: show this side's traitor marks
 let rotatePreview = null; // {pieceId, orig, facing, angle}
 let logLines = [];
 
@@ -771,9 +867,11 @@ function humanTurn(){
   return st && !st.winner && canControl(st.turn) && uiPhase!=='busy';
 }
 function traitorVisible(p){
-  if (p.kind!=='traitor' || !p.onBoard) return false;
+  if (p.kind!=='traitor') return false;
+  if (traitorShowSide) return p.side===traitorShowSide; // own setup screen
+  if (!p.onBoard) return false;
   if (mode==='cpu' || mode==='online') return p.side===mySide;
-  return peekSide===p.side; // 2p: only while peeking
+  return !!st && p.side===st.turn; // 2p: only the player whose turn it is
 }
 
 /* ================= BOARD RENDER ================= */
@@ -798,7 +896,7 @@ function deviceIconSVG(dev){
   return '<svg viewBox="0 0 40 40" aria-hidden="true">'+deviceSVG(dev,20,20,15)+'</svg>';
 }
 // Square one-seater space fighter, nose pointing up (north). Rotate the wrapper for facing.
-function fighterSVG(side, kind, dev){
+function fighterSVG(side, kind, dev, showTraitor){
   const uid = ++svgUid;
   const c = side==='red'
     ? { h1:'#ff7a5c', h2:'#c22e1c', h3:'#6e1408', wing:'#7c1a0e', accent:'#ffb02e', trim:'rgba(255,255,255,.75)' }
@@ -835,6 +933,11 @@ function fighterSVG(side, kind, dev){
   if (cmd){
     h += '<polygon points="50,60 53.2,67.2 61,68 55.2,72.8 57,80.4 50,76.2 43,80.4 44.8,72.8 39,68 46.8,67.2"'+
          ' fill="#ffd94d" stroke="#8a6100" stroke-width="1.2"/>';
+  } else if (kind==='traitor' && showTraitor){
+    // Traitor badge at the SAME spot as the commander star: purple diamond + eye.
+    h += '<polygon points="50,58.5 60.5,69 50,79.5 39.5,69" fill="#7b2cbf" stroke="#e0aaff" stroke-width="1.8"/>'+
+         '<ellipse cx="50" cy="69" rx="4.6" ry="3" fill="#fff"/>'+
+         '<circle cx="50" cy="69" r="1.7" fill="#2a0a4a"/>';
   } else {
     h += '<circle cx="50" cy="69" r="4.6" fill="'+c.accent+'" stroke="#fff" stroke-width="1.3"/>';
   }
@@ -939,7 +1042,7 @@ function slotPanelHTML(side, kind, facing, devArr, dataAttr, opts){
   gridAbs.forEach(abs=>{
     if (abs<0){
       h += '<div class="slot center"><div class="bigFighter" style="transform:rotate('+(facing*45)+'deg)">'+
-           fighterSVG(side, kind, devArr)+'</div></div>';
+           fighterSVG(side, kind, devArr, opts.showTraitor)+'</div></div>';
       return;
     }
     const rel = (abs - facing + 8) % 8;
@@ -959,9 +1062,8 @@ function pieceHTML(p){
     h += shieldSVG(p.side);
   } else {
     h += '<div class="fighterRot" style="transform:rotate('+(facing*45)+'deg)">'+
-         fighterSVG(p.side, p.kind, p.dev)+'</div>';
+         fighterSVG(p.side, p.kind, p.dev, traitorVisible(p))+'</div>';
   }
-  if (traitorVisible(p)) h += '<div class="tmark">◆</div>';
   h += '</div>';
   return h;
 }
@@ -1012,7 +1114,7 @@ function renderHand(){
     h += '<div class="handRow">' + hand.map(p =>
       '<button class="handPiece'+(p.id===deployPieceId?' on':'')+'" data-hand="'+p.id+'">'+
       (ssDeployKind(p)==='shield' ? shieldSVG(p.side)+'盾を配置'
-                                   : fighterSVG(p.side, p.kind, null)+'機体を配置')+'</button>').join('') + '</div>';
+                                   : fighterSVG(p.side, p.kind, null, p.kind==='traitor')+'機体を配置')+'</button>').join('') + '</div>';
   }
   area.innerHTML = h;
   area.querySelectorAll('[data-hand]').forEach(b => {
@@ -1100,7 +1202,7 @@ function showDice(diceEvents, done){
 function renderEquipChoice(piece){
   const area = $('actionArea');
   let h = '<div class="msg">装備する向きを選んでください（マスの位置＝盤面の方向）</div>';
-  h += slotPanelHTML(piece.side, piece.kind, piece.facing, piece.dev, 'data-equip');
+  h += slotPanelHTML(piece.side, piece.kind, piece.facing, piece.dev, 'data-equip', { showTraitor:traitorVisible(piece) });
   h += '<button class="btn small" id="equipSkipBtn">装備せずストックへ</button>';
   area.innerHTML = h;
   area.querySelectorAll('[data-equip]').forEach(el=>{
@@ -1219,7 +1321,7 @@ function renderRotatePad(p){
   const area = $('actionArea');
   let h = '<div class="msg" id="rotMsg"></div>';
   h += '<div class="rotStage"><div class="rotFighter" id="rotFighter" style="transform:rotate('+(p.facing*45)+'deg)">'+
-       fighterSVG(p.side, p.kind, p.dev)+'</div></div>';
+       fighterSVG(p.side, p.kind, p.dev, traitorVisible(p))+'</div></div>';
   h += '<div class="row"><button class="btn small" id="rotLeftBtn">⟲ 左へ45°</button>'+
        '<button class="btn small" id="rotRightBtn">右へ45° ⟳</button></div>';
   h += '<div class="row"><button class="btn small" id="rotateCancelBtn">キャンセル</button>'+
@@ -1314,7 +1416,7 @@ function renderSettingEditor(p){
   let h = '<div class="msg">セッティング：マスをタップで ⬢移動装置→●加速装置→なし（マスの位置＝盤面の方向、中央の機体が今の向き）<br>'+
     'ストック ⬢×'+st.stock[p.side]+'（確定後 ⬢×'+Math.max(acc.stockAfter,0)+'）'+
     (acc.ok?'':' <span style="color:#ff8a8a">装置が足りません（加速装置は移動装置3つ分）</span>')+'</div>';
-  h += slotPanelHTML(p.side, p.kind, p.facing, settingDraft.dev, 'data-slot');
+  h += slotPanelHTML(p.side, p.kind, p.facing, settingDraft.dev, 'data-slot', { showTraitor:traitorVisible(p) });
   // transfers from adjacent allies near same factory/planet
   const allies = st.pieces.filter(q=>q.onBoard && q.side===p.side && q.id!==p.id && !q.shield &&
     Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1 && q.dev.includes(1));
@@ -1379,7 +1481,7 @@ function doDeployAt(x, y){
     const area = $('actionArea');
     const deployFacing = st.turn==='red' ? 5 : 1;
     let h = '<div class="msg">移動装置⬢を付ける向きを選んでください（マスの位置＝盤面の方向）</div>';
-    h += slotPanelHTML(st.turn, p.kind, deployFacing, new Array(8).fill(0), 'data-dslot');
+    h += slotPanelHTML(st.turn, p.kind, deployFacing, new Array(8).fill(0), 'data-dslot', { showTraitor:p.kind==='traitor' });
     area.innerHTML = h;
     area.querySelectorAll('[data-dslot]').forEach(el=>{
       el.onclick = () => finishDeploy(p, x, y, +el.dataset.dslot);
@@ -1414,11 +1516,9 @@ function setupPseudoState(){
 function renderSetup(){
   const savedSel = selectedId;
   selectedId = setupSel;
-  const savedTraitorVis = peekSide;
-  peekSide = setupSide;
-  const keepMode = mode; mode = '2p'; // traitor marks visible via peek in setup
+  traitorShowSide = setupSide; // own traitors show their ◆ mark during setup
   renderBoardInto($('setupBoard'), setupPseudoState(), { onCell: onSetupCell });
-  mode = keepMode; peekSide = savedTraitorVis; selectedId = savedSel;
+  traitorShowSide = null; selectedId = savedSel;
   $('setupBoard').id = 'setupBoard';
   $('setupBoard').style.display = 'grid';
   $('setupBoard').style.gridTemplateColumns = 'repeat(7,1fr)';
@@ -1449,7 +1549,7 @@ function renderSetupEditor(){
     let h = '<div class="msg">向きプレビュー：'+kindName+' '+DIR_NAMES[setupPreview.orig]+' → <b>'+
       DIR_NAMES[s.facing]+'</b></div>';
     h += '<div class="rotStage"><div class="rotFighter" id="setupRotFighter" style="transform:rotate('+
-      setupPreview.angle+'deg)">'+fighterSVG(setupSide, s.kind, s.dev)+'</div></div>';
+      setupPreview.angle+'deg)">'+fighterSVG(setupSide, s.kind, s.dev, s.kind==='traitor')+'</div></div>';
     h += '<div class="row"><button class="btn small" id="setupRotLBtn">⟲ 左へ45°</button>'+
          '<button class="btn small" id="setupRotRBtn">右へ45° ⟳</button></div>';
     h += '<div class="row"><button class="btn small" id="setupRotCancelBtn">キャンセル</button>'+
@@ -1478,7 +1578,7 @@ function renderSetupEditor(){
   }
   let h = '<div class="msg">選択中：'+kindName+'（向き '+DIR_NAMES[s.facing]+
     '）装置はマスタップで付け外し（マスの位置＝盤面の方向）</div>';
-  h += slotPanelHTML(setupSide, s.kind, s.facing, s.dev, 'data-sslot');
+  h += slotPanelHTML(setupSide, s.kind, s.facing, s.dev, 'data-sslot', { showTraitor:s.kind==='traitor' });
   h += '<div class="row">';
   h += '<button class="btn small" id="rotLBtn">⟲ 向き</button>';
   h += '<button class="btn small" id="rotRBtn">向き ⟳</button>';
@@ -1708,6 +1808,138 @@ async function syncOnline(){
   } catch(e){ /* will resync on next poll/write */ }
 }
 
+
+/* ================= MANUAL （説明書） ================= */
+function manFig(svg, caption, wide){
+  return '<figure'+(wide?' class="wide"':'')+'>'+svg+'<figcaption>'+caption+'</figcaption></figure>';
+}
+function buildManual(){
+  const dev1 = '<svg viewBox="0 0 40 40">'+deviceSVG(1,20,20,15)+'</svg>';
+  const dev2 = '<svg viewBox="0 0 40 40">'+deviceSVG(2,20,20,15)+'</svg>';
+  $('manualBody').innerHTML =
+  '<h2>SPACE SHOUGI</h2><p class="manSub">説明書 ― 2人対戦・対象年齢8歳〜</p>' +
+
+  '<h3>ストーリー</h3>' +
+  '<p>21XX年。地球環境の悪化により、人類は地球によく似た2つの星が存在する銀河へと移住した。' +
+  '<b class="red">赤い星</b>と<b class="blue">黒い星</b>は不足する資源を分かち合い、共に栄えてきたが、' +
+  'ある事件を発端に資源をめぐる戦争が始まり、戦いは長期にわたっていた。</p>' +
+  '<p>2つの星の間には、宇宙戦闘機「SIKAKU」の生産工場（宇宙コロニー）が3つ存在する。' +
+  'SIKAKUのパワーアップに必要なエネルギーはこの工場の位置でしか生まれないため、' +
+  '工場を制する者が戦争を制する。</p>' +
+  '<div class="manFig">' +
+    manFig(planetSVG('red'), '赤い星（基地）') +
+    manFig(colonySVG(), '宇宙コロニー（工場）') +
+    manFig(planetSVG('black'), '黒い星（基地）') +
+  '</div>' +
+
+  '<h3>勝利条件</h3>' +
+  '<p>次のどれかを満たせば勝ちです。</p><ul>' +
+  '<li>相手の<b class="gold">指揮官</b>を倒す（捕まえる）</li>' +
+  '<li>相手の<b>惑星を占領</b>する（自分の機体を相手の惑星のマスに進める）</li>' +
+  '<li>相手の<b>指揮官以外の機体をすべて倒す</b></li></ul>' +
+
+  '<h3>盤と機体</h3>' +
+  '<p>盤は7×7マス。対角の隅に赤い星と黒い星、その対角線上に宇宙コロニーが3つあります。' +
+  '惑星から3マス以内の三角形のエリアが<b>バリヤ</b>で、初期配置はこの中に行います。</p>' +
+  '<p>各軍の機体は宇宙戦闘機SIKAKUが6機。うち1機が<b class="gold">指揮官</b>、' +
+  '2機が<b class="purple">反逆者</b>、残り3機が通常機です。機体のとがった鼻先が「向き」です。</p>' +
+  '<div class="manFig">' +
+    manFig(fighterSVG('red','commander',[1,1,0,0,0,0,0,0]), '指揮官（金の★）') +
+    manFig(fighterSVG('red','traitor',[1,0,0,0,1,0,0,0],true), '反逆者（紫の◆）<br>自分にだけ見える') +
+    manFig(fighterSVG('black','plain',[1,1,0,0,0,0,0,1]), '通常のSIKAKU') +
+  '</div>' +
+
+  '<h3>初期配置</h3>' +
+  '<p>初期配置は相手に見えないように行います（オンライン・CPU対戦では自動で隠れます。' +
+  '1台で2人対戦では交代画面が出ます）。</p><ul>' +
+  '<li>指揮官には移動装置を<b>必ず2つ</b>装備します。</li>' +
+  '<li>残りの移動装置<b>10個</b>を、他の5機に自由に割り振ります（1機に最大4つ）。</li>' +
+  '<li>6機すべてを自分のバリヤ内に配置し、向きを決めます。</li></ul>' +
+  '<p>装置を付ける方向は、大きなパネルのマスをタップして選びます。' +
+  'パネルのマスの位置が、そのまま盤面の方向（上＝北）です。' +
+  '向きは回転ボタンでプレビューしてから「確定」します。</p>' +
+
+  '<h3>移動装置と加速装置</h3>' +
+  '<div class="manFig">' +
+    manFig(dev1, '移動装置<br>その方向へ1マス') +
+    manFig(fighterSVG('red','plain',[1,0,2,0,1,0,0,1]), '装備例（8スロット）') +
+    manFig(dev2, '加速装置<br>その方向へどこまでも直進') +
+  '</div>' +
+  '<p>機体には向きを基準にした<b>8方向のスロット</b>があり、装置を付けた方向にだけ進めます。' +
+  '装備できるのは最大4つ、指揮官だけは8つまで可能です。</p><ul>' +
+  '<li><b>移動装置⬢</b>：その方向へ1マス進みます。</li>' +
+  '<li><b>加速装置●</b>：その方向へ、機体にぶつかるまで何マスでも直進できます。</li></ul>' +
+  '<p>相手の機体がいるマスに進むと、その機体を<b>捕獲</b>できます。' +
+  '加速装置で遠くから一気に捕まえることも可能です。</p>' +
+
+  '<h3>手番の行動</h3>' +
+  '<p>自分の手番では、次のうち<b>1つだけ</b>を行います。</p>' +
+  '<div class="manCard"><p><b>1. 移動</b> ― 機体を1機、装置のある方向へ進める。</p>' +
+  '<p><b>2. 向き変更</b> ― 機体を1機回転させる。回転ボタンでプレビュー（移動範囲も表示）して「確定」で決定。キャンセルすれば手番は減りません。</p>' +
+  '<p><b>3. セッティング</b> ― 装置の付け替え・改造（下の「セッティング」参照）。</p>' +
+  '<p><b>4. 配置</b> ― 捕まえた機体（反逆者・盾）を盤に戻す。</p></div>' +
+  '<p>工場を占領している間は、<b>手番の最後に毎回サイコロ</b>を振ります。</p>' +
+
+  '<h3>指揮官</h3>' +
+  '<div class="manFig">' +
+    manFig(fighterSVG('black','commander',[1,1,1,0,1,0,0,1]), '黒軍の指揮官') +
+  '</div>' +
+  '<p>指揮官は能力が高く、<b>1手番に2回行動</b>できます（向き変更＋移動、または移動＋移動）。' +
+  'ただし1回目の移動で相手の機体を捕まえた場合は、その時点で手番終了です。' +
+  'セッティングや配置と組み合わせることはできません。</p>' +
+  '<p>エースパイロットとして活躍させることもできますが、<b class="gold">捕まると即負け</b>なので注意しましょう。</p>' +
+
+  '<h3>宇宙コロニー（工場）とサイコロ</h3>' +
+  '<div class="manFig">' +
+    manFig(colonySVG(), '中央のコロニー<br>🎲 2・4・6 で生産', true) +
+  '</div>' +
+  '<p>コロニーを占領していると、手番の最後にサイコロを振ります。' +
+  'コロニーの下に表示された数字が出たら、移動装置を1つ生産できます（どれも3分の1の確率）。</p><ul>' +
+  '<li>中央のコロニー：<b>2・4・6</b></li>' +
+  '<li>外側のコロニー：<b>1・2</b> と <b>5・6</b></li></ul>' +
+  '<p>生産した装置は、占領中の機体にその場で装備できます。' +
+  '他の機体に付けたい場合は、ストックに入れて後のセッティングで装備します。' +
+  '捕獲で外された装置は工場プールに戻り、生産はそこから補充されます。</p>' +
+
+  '<h3>セッティング</h3>' +
+  '<p>装置の位置を変えたり、<b>移動装置3つを加速装置1つに改造</b>したりすることをセッティングといいます。' +
+  '機体を動かす代わりに1手を使います。</p><ul>' +
+  '<li>できるのは、コロニーや自分の惑星の<b>上・縦横に隣接</b>している機体だけです。</li>' +
+  '<li>大きなパネルでマスをタップすると、⬢移動装置 → ●加速装置 → なし、と切り替わります。</li>' +
+  '<li>同じコロニー・惑星の近くにいる味方からは、移動装置を受け取ることもできます。</li></ul>' +
+
+  '<h3>反逆者と盾</h3>' +
+  '<div class="manFig">' +
+    manFig(fighterSVG('black','traitor',[1,0,1,0,0,0,0,0],true), '反逆者（紫の◆）') +
+    manFig(shieldSVG('red'), '盾') +
+  '</div>' +
+  '<p>各軍には、捕まると寝返る<b class="purple">反逆者</b>が2機隠れています。' +
+  '自分の反逆者には、指揮官の★と同じ位置に<b class="purple">紫色の◆マーク</b>が付きます。' +
+  'このマークは自分にだけ見え、相手には見えません' +
+  '（1台で2人対戦のときは、自分の手番の間だけ表示されます）。' +
+  'どの機体が反逆者かを覚えておき、相手に捕まらないようにしましょう。</p><ul>' +
+  '<li><b>反逆者を捕まえた場合</b>：味方になります。1手使って、移動装置1つを付けた状態で自分のバリヤ内に配置できます。</li>' +
+  '<li><b>通常機を捕まえた場合</b>：<b>盾</b>として、盤のどこにでも配置できます。加速装置の進路を塞いで惑星を守るのに使えます。</li>' +
+  '<li>盾や寝返った反逆者を<b>奪い返す</b>と、自分の機体として復帰させることができます。</li></ul>' +
+  '<p>捕まえた機体の装置は外されて工場プールに戻ります。</p>' +
+
+  '<h3>対戦モード</h3><ul>' +
+  '<li><b>CPU対戦</b>：赤・黒と強さ（かんたん／ふつう／むつかしい）を選べます。</li>' +
+  '<li><b>2人で対戦（1台）</b>：交代画面で配置を隠して対戦します。</li>' +
+  '<li><b>オンライン対戦</b>：3桁の部屋番号で部屋を作り、番号を相手に伝えて対戦します。</li></ul>';
+}
+function openManual(){
+  buildManual();
+  const ov = $('manualOverlay');
+  ov.classList.remove('hidden');
+  ov.scrollTop = 0;
+}
+function closeManual(){ $('manualOverlay').classList.add('hidden'); }
+$('manualBtn').onclick = () => { ac(); SE.select(); openManual(); };
+$('manualBtn2').onclick = () => { ac(); SE.select(); openManual(); };
+$('manualCloseTop').onclick = closeManual;
+$('manualCloseBottom').onclick = closeManual;
+
 /* ================= TUTORIAL ================= */
 const TUT = [
   [fighterSVG('red','plain',[1,0,1,0,0,0,1,0]),
@@ -1720,8 +1952,8 @@ const TUT = [
    '装置の方向は機体の向きを基準に決まります。「向きを変える」は回転ボタンでプレビュー（移動範囲も表示）してから「確定」で1手使います。キャンセルすれば手番は減りません。'],
   [fighterSVG('red','commander',[1,1,0,0,0,0,0,0]),
    '指揮官（金色の★）は2回行動できます（向き変更＋移動、または移動＋移動）。ただし捕まると即負け！'],
-  [shieldSVG('black'),
-   '各軍に反逆者が2機隠れています。捕まえると味方になり、自分のバリヤ内に配置して使えます。普通の機体を捕まえると盾として配置できます。'],
+  [fighterSVG('red','traitor',[1,0,0,0,1,0,0,0],true),
+   '各軍に反逆者が2機隠れています。自分の反逆者には、指揮官の★と同じ位置に紫色の◆マークが付きます（相手には見えません。2人対戦では自分の手番の間だけ表示）。捕まえると味方になり、自分のバリヤ内に配置して使えます。普通の機体を捕まえると盾として配置できます。'],
   [colonySVG(),
    'コロニーや自分の惑星の上・隣では「セッティング」ができます。大きなパネルで装置の付け替えや、移動装置3つを加速装置1つへの改造ができます（1手消費）。パネルのマスの位置が、そのまま盤面の方向です。'],
   [planetSVG('red'),
@@ -1751,17 +1983,29 @@ const STORY = '21XX年。地球環境の悪化により、人類は地球によ�
   '2つの星の間には、宇宙戦闘機「SIKAKU」の生産工場が3つ存在する。SIKAKUのパワーアップに必要なエネルギーは、この工場の位置でしか生まれない。\n\n' +
   '工場を制する者が、戦争を制する。\n\n' +
   '指揮官よ、機体に装置を装備し、反逆者の影に注意しながら、敵の惑星を目指せ――';
-$('openingBtn').onclick = () => {
-  ac(); bgmStart();
+let crawlTimer = null;
+function hideCrawl(){
   const wrap = $('crawlWrap'), crawl = $('crawl');
-  crawl.textContent = STORY;
-  crawl.style.animation = 'none';
-  void crawl.offsetWidth;
-  crawl.style.animation = '';
+  wrap.classList.add('hidden');
+  crawl.classList.remove('run');
+  wrap.onclick = null;
+  crawl.onanimationend = null;
+  if (crawlTimer){ clearTimeout(crawlTimer); crawlTimer = null; }
+}
+$('openingBtn').onclick = () => {
+  ac(); bgmStart('opening');
+  const wrap = $('crawlWrap'), crawl = $('crawl');
+  crawl.textContent = 'SPACE SHOUGI\n\n' + STORY;
+  // Show first, then restart the CSS animation on the next frames.
+  // (Resetting the animation while display:none left it frozen on iOS Safari.)
   wrap.classList.remove('hidden');
-  const hide = () => { wrap.classList.add('hidden'); wrap.onclick = null; };
-  wrap.onclick = hide;
-  setTimeout(hide, 47000);
+  crawl.classList.remove('run');
+  void crawl.offsetWidth; // flush styles so removing .run takes effect
+  requestAnimationFrame(() => requestAnimationFrame(() => crawl.classList.add('run')));
+  wrap.onclick = hideCrawl;
+  crawl.onanimationend = hideCrawl;
+  if (crawlTimer) clearTimeout(crawlTimer);
+  crawlTimer = setTimeout(hideCrawl, 36000); // fallback if animationend never fires
 };
 
 /* ================= TITLE WIRING ================= */
@@ -1777,8 +2021,8 @@ $('levelSeg').querySelectorAll('button').forEach(b=>{
     b.classList.add('on'); cpuLevel = b.dataset.level; ac(); SE.select();
   };
 });
-$('cpuBtn').onclick = () => { ac(); bgmStart(); startCpuGame(); };
-$('twoPBtn').onclick = () => { ac(); bgmStart(); start2pGame(); };
+$('cpuBtn').onclick = () => { ac(); bgmStart('battle'); startCpuGame(); };
+$('twoPBtn').onclick = () => { ac(); bgmStart('battle'); start2pGame(); };
 $('createRoomBtn').onclick = () => { ac(); createRoom(); };
 $('joinRoomBtn').onclick = () => {
   const code = $('roomCodeInput').value.trim();
@@ -1801,15 +2045,6 @@ $('winTitleBtn').onclick = () => {
   $('winOverlay').classList.add('hidden');
   stopOnline(); bgmStop(); showScreen('titleScreen');
 };
-// peek own traitors (pass-and-play)
-const peekBtn = $('peekBtn');
-peekBtn.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  if (st) peekSide = st.turn;
-  renderGame();
-});
-['pointerup','pointerleave','pointercancel'].forEach(ev =>
-  peekBtn.addEventListener(ev, () => { peekSide = null; if (st) renderGame(); }));
 
 /* ================= PLAY COUNTER + INIT ================= */
 fetch(SB_URL+'/rest/v1/rpc/app_hit', {
