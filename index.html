@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SPACE SHOUGI</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SPACE SHOUGI">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    background:#05070f; color:#e8ecff; min-height:100vh; }
+  #stars { position:fixed; inset:0; z-index:0; pointer-events:none; }
+  #wrap { position:relative; z-index:1; max-width:520px; margin:0 auto; padding:10px; }
+  h1.logo { text-align:center; font-size:34px; letter-spacing:3px; margin:18px 0 2px;
+    color:#ffd94d; text-shadow:0 0 18px rgba(255,180,0,.55); }
+  .sub { text-align:center; color:#9fb4ff; margin:0 0 16px; font-size:14px; }
+  .btn { display:block; width:100%; font-size:18px; font-weight:bold; padding:14px; margin:8px 0;
+    border-radius:14px; border:2px solid #4d6bff; background:rgba(20,30,80,.75); color:#fff; cursor:pointer; }
+  .btn:active { transform:scale(.98); }
+  .btn.gold { border-color:#ffd94d; background:rgba(90,65,0,.7); }
+  .btn.small { font-size:15px; padding:10px; }
+  .btn:disabled { opacity:.45; }
+  .row { display:flex; gap:8px; }
+  .row .btn { flex:1; }
+  .seg { display:flex; gap:6px; margin:8px 0; }
+  .seg button { flex:1; padding:10px 4px; font-size:15px; font-weight:bold; border-radius:10px;
+    border:2px solid #445; background:#141a33; color:#aebadd; cursor:pointer; }
+  .seg button.on { border-color:#ffd94d; color:#ffd94d; background:#2a230f; }
+  .label { font-size:13px; color:#9fb4ff; margin:12px 0 2px; }
+  #playCount { text-align:center; color:#7d8fc9; font-size:13px; margin-top:14px; }
+  input.code { width:100%; font-size:22px; text-align:center; padding:10px; border-radius:12px;
+    border:2px solid #4d6bff; background:#0d1330; color:#fff; letter-spacing:6px; }
+  /* board */
+  #boardWrap { position:relative; }
+  #board { display:grid; grid-template-columns:repeat(7,1fr); gap:2px;
+    background:rgba(10,16,44,.85); border:2px solid #33448f; border-radius:12px; padding:4px; }
+  .cell { aspect-ratio:1; position:relative; border-radius:6px; background:rgba(255,255,255,.045);
+    display:flex; align-items:center; justify-content:center; }
+  .cell.barrier-red { background:rgba(255,70,70,.13); }
+  .cell.barrier-black { background:rgba(120,140,255,.13); }
+  .cell.planet-red { background:radial-gradient(circle at 40% 35%, #ff9a7a, #c22e1c 70%); }
+  .cell.planet-black { background:radial-gradient(circle at 40% 35%, #8fa3c7, #1b2340 72%); }
+  .cell.factory { background:rgba(255,217,77,.16); }
+  .cell .facNums { position:absolute; top:1px; left:0; right:0; text-align:center;
+    font-size:10px; font-weight:bold; color:#ffd94d; }
+  .cell .facIcon { font-size:20px; opacity:.9; }
+  .cell.hl { outline:3px solid #57e389; outline-offset:-3px; cursor:pointer; }
+  .cell.hl-cap { outline:3px solid #ff5252; outline-offset:-3px; cursor:pointer; }
+  .piece { position:absolute; inset:7%; border-radius:9px; cursor:pointer;
+    box-shadow:0 2px 6px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.25); }
+  .piece.red { background:linear-gradient(150deg,#e8483a,#8f1d12); }
+  .piece.black { background:linear-gradient(150deg,#3a4668,#10162b); }
+  .piece.shield { opacity:.75; border:2px dashed #cfd8ff; }
+  .piece.selected { outline:3px solid #ffd94d; }
+  .piece .arrow { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:19px; color:rgba(255,255,255,.92); text-shadow:0 1px 3px #000; }
+  .piece .mark { position:absolute; right:1px; top:0; font-size:13px; color:#ffd94d; }
+  .piece .tmark { position:absolute; left:2px; top:0; font-size:11px; color:#d18cff; }
+  .dev { position:absolute; width:15%; height:15%; transform:translate(-50%,-50%); }
+  .dev.move { background:#ffb02e; clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%); }
+  .dev.accel { background:#39d5ff; border-radius:50%; box-shadow:0 0 6px #39d5ff; }
+  #turnBanner { text-align:center; font-size:18px; font-weight:bold; padding:8px; border-radius:12px;
+    background:rgba(20,30,80,.7); margin:8px 0; }
+  #turnBanner.red { color:#ff9a8a; } #turnBanner.black { color:#aebfff; }
+  #panel { background:rgba(13,19,48,.9); border:2px solid #33448f; border-radius:14px; padding:10px; margin-top:8px; }
+  #panel .msg { font-size:15px; min-height:22px; margin-bottom:6px; }
+  #log { font-size:12.5px; color:#9fb4ff; max-height:74px; overflow-y:auto; margin-top:8px; line-height:1.5; }
+  .handRow { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .handPiece { padding:8px 10px; border-radius:10px; border:2px solid #556; background:#141a33;
+    color:#fff; font-size:14px; font-weight:bold; cursor:pointer; }
+  .handPiece.on { border-color:#ffd94d; }
+  /* slot editor */
+  .slotGrid { display:grid; grid-template-columns:repeat(3,52px); gap:5px; justify-content:center; margin:8px 0; }
+  .slot { width:52px; height:52px; border-radius:10px; border:2px solid #445; background:#101736;
+    display:flex; align-items:center; justify-content:center; font-size:21px; cursor:pointer; color:#fff; }
+  .slot.center { cursor:default; font-size:15px; font-weight:bold; }
+  /* overlays */
+  .overlay { position:fixed; inset:0; z-index:60; background:rgba(3,5,16,.94);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; }
+  .overlay h2 { color:#ffd94d; font-size:26px; margin:0 0 12px; }
+  .overlay p { line-height:1.8; font-size:16px; max-width:440px; }
+  .overlay .btn { max-width:340px; }
+  .hidden { display:none !important; }
+  #diceBox { font-size:84px; }
+  #crawlWrap { position:fixed; inset:0; z-index:70; background:#000; overflow:hidden; }
+  #crawl { position:absolute; left:8%; right:8%; top:100%; color:#ffd94d; font-size:21px; line-height:1.9;
+    font-weight:bold; text-align:justify; transform-origin:50% 100%;
+    animation:crawl 46s linear forwards; }
+  @keyframes crawl {
+    0% { transform:perspective(320px) rotateX(58deg) translateY(0); opacity:1; }
+    92% { opacity:1; }
+    100% { transform:perspective(320px) rotateX(58deg) translateY(-260%); opacity:0; }
+  }
+  #crawlHint { position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#8899cc; font-size:13px; }
+  .tutStep { font-size:16px; line-height:1.8; max-width:440px; min-height:150px; }
+  .tutIcon { font-size:52px; margin:8px 0; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="wrap">
+  <!-- TITLE -->
+  <div id="titleScreen">
+    <h1 class="logo">SPACE SHOUGI</h1>
+    <p class="sub">宇宙工場を制し、相手の惑星を占領せよ</p>
+    <button class="btn gold" id="openingBtn">🎬 オープニング</button>
+    <div class="label">CPU対戦</div>
+    <div class="seg" id="sideSeg">
+      <button data-side="red" class="on">🔴 赤い星</button>
+      <button data-side="black">⚫ 黒い星</button>
+    </div>
+    <div class="seg" id="levelSeg">
+      <button data-level="easy">かんたん</button>
+      <button data-level="normal" class="on">ふつう</button>
+      <button data-level="hard">むつかしい</button>
+    </div>
+    <button class="btn" id="cpuBtn">🤖 CPUと対戦</button>
+    <button class="btn" id="twoPBtn">👥 2人で対戦（1台）</button>
+    <div class="label">オンライン対戦（部屋番号3桁）</div>
+    <button class="btn" id="createRoomBtn">🌐 部屋を作る</button>
+    <div class="row">
+      <input class="code" id="roomCodeInput" inputmode="numeric" maxlength="3" placeholder="123">
+      <button class="btn" id="joinRoomBtn" style="flex:0 0 42%">部屋に入る</button>
+    </div>
+    <button class="btn small" id="tutorialBtn">📖 チュートリアル</button>
+    <button class="btn small" id="soundBtn">🔊 音 ON</button>
+    <div id="playCount"></div>
+  </div>
+
+  <!-- SETUP -->
+  <div id="setupScreen" class="hidden">
+    <div id="setupTitle" style="text-align:center;font-size:19px;font-weight:bold;margin:6px 0"></div>
+    <div id="setupBoard"></div>
+    <div id="panel">
+      <div class="msg" id="setupMsg"></div>
+      <div id="setupEditor"></div>
+      <div class="row">
+        <button class="btn small" id="autoSetupBtn">🎲 おまかせ配置</button>
+        <button class="btn small gold" id="setupDoneBtn">✅ 配置完了</button>
+      </div>
+      <button class="btn small" id="setupBackBtn">タイトルに戻る</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="hidden">
+    <div id="turnBanner"></div>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div id="panel">
+      <div class="msg" id="gameMsg"></div>
+      <div id="handArea"></div>
+      <div id="actionArea"></div>
+      <div class="row">
+        <button class="btn small" id="peekBtn">👁 反逆者確認（長押し）</button>
+        <button class="btn small" id="quitBtn">タイトルに戻る</button>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- OPENING CRAWL -->
+<div id="crawlWrap" class="hidden">
+  <div id="crawl"></div>
+  <div id="crawlHint">タップでスキップ</div>
+</div>
+
+<!-- COVER (pass-and-play privacy) -->
+<div id="coverOverlay" class="overlay hidden">
+  <h2 id="coverTitle"></h2>
+  <p id="coverText"></p>
+  <button class="btn gold" id="coverBtn">準備OK</button>
+</div>
+
+<!-- DICE -->
+<div id="diceOverlay" class="overlay hidden">
+  <h2>🎲 宇宙工場・生産判定</h2>
+  <div id="diceBox">🎲</div>
+  <p id="diceText"></p>
+</div>
+
+<!-- WIN -->
+<div id="winOverlay" class="overlay hidden">
+  <h2 id="winTitle"></h2>
+  <p id="winText"></p>
+  <button class="btn gold" id="winAgainBtn">もう一回</button>
+  <button class="btn" id="winTitleBtn">タイトルに戻る</button>
+</div>
+
+<!-- TUTORIAL -->
+<div id="tutorialOverlay" class="overlay hidden">
+  <h2>チュートリアル</h2>
+  <div class="tutIcon" id="tutIcon"></div>
+  <div class="tutStep" id="tutText"></div>
+  <div class="row" style="width:100%;max-width:340px">
+    <button class="btn small" id="tutPrevBtn">◀ 前へ</button>
+    <button class="btn small" id="tutNextBtn">次へ ▶</button>
+  </div>
+  <button class="btn small" id="tutCloseBtn">閉じる</button>
+</div>
+
+<script>
+/*LOGIC-START*/
+'use strict';
+const SS_DIRS = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]]; // 0=N, clockwise
+const SS_PLANETS = { red:{x:6,y:0}, black:{x:0,y:6} };
+// TODO-confirm: factory dice numbers are not legible in the PDF.
+const SS_FACTORIES = [ {x:1,y:1,nums:[2,5]}, {x:3,y:3,nums:[3,4]}, {x:5,y:5,nums:[2,5]} ];
+const SS_OTHER = { red:'black', black:'red' };
+function ssInBoard(x,y){ return x>=0 && x<7 && y>=0 && y<7; }
+function ssBarrierCells(side){
+  const p = SS_PLANETS[side], cells = [];
+  for (let y=0;y<7;y++) for (let x=0;x<7;x++)
+    if (Math.abs(x-p.x)+Math.abs(y-p.y) <= 3) cells.push({x,y});
+  return cells;
+}
+function ssInBarrier(side,x,y){ const p=SS_PLANETS[side]; return Math.abs(x-p.x)+Math.abs(y-p.y) <= 3; }
+function ssFactoryAt(x,y){ return SS_FACTORIES.find(f=>f.x===x&&f.y===y) || null; }
+function ssPieceAt(st,x,y){ return st.pieces.find(p=>p.onBoard && p.x===x && p.y===y) || null; }
+function ssDevCount(p){ return p.dev.filter(d=>d>0).length; }
+function ssMaxDev(p){ return p.kind==='commander' ? 8 : 4; }
+function ssNewState(){
+  return { pieces:[], stock:{red:0,black:0}, pool:0, turn:'red', phase:'setup',
+           winner:null, winReason:null, turnCount:0, ready:{red:false,black:false} };
+}
+let ssNextId = 1;
+function ssMakePieces(side, setup){
+  return setup.map(s => ({ id: ssNextId++, side, home:side, kind:s.kind, x:s.x, y:s.y,
+    facing:s.facing, dev:s.dev.slice(), onBoard:true, shield:false, heldBy:null }));
+}
+function ssValidateSetup(side, setup){
+  if (!setup || setup.length !== 6) return '6機必要です';
+  const kinds = setup.map(s=>s.kind);
+  if (kinds.filter(k=>k==='commander').length !== 1) return '指揮官は1機です';
+  if (kinds.filter(k=>k==='traitor').length !== 2) return '反逆者は2機です';
+  const seen = new Set();
+  let total = 0;
+  for (const s of setup){
+    if (!ssInBarrier(side,s.x,s.y)) return 'バリヤ内に配置してください';
+    const key = s.x+','+s.y;
+    if (seen.has(key)) return '同じマスに重なっています';
+    seen.add(key);
+    const dc = s.dev.filter(d=>d>0).length;
+    if (s.dev.some(d=>d===2)) return '初期配置は移動装置のみです';
+    if (s.kind==='commander' && dc !== 2) return '指揮官は移動装置2つです';
+    if (s.kind!=='commander' && dc > 4) return '装置は最大4つです';
+    total += dc;
+  }
+  if (total !== 12) return '移動装置は合計12個を割り振ってください';
+  return null;
+}
+function ssRandomSetup(side, rng){
+  rng = rng || Math.random;
+  const cells = ssBarrierCells(side).filter(c => !(c.x===SS_PLANETS[side].x && c.y===SS_PLANETS[side].y));
+  // shuffle
+  for (let i=cells.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cells[i],cells[j]]=[cells[j],cells[i]]; }
+  const kinds = ['commander','traitor','traitor','plain','plain','plain'];
+  const facing = side==='red' ? 5 : 1; // toward enemy planet (SW / NE)
+  const setup = kinds.map((kind,i)=>({ kind, x:cells[i].x, y:cells[i].y, facing, dev:new Array(8).fill(0) }));
+  // commander: 2 devices (front + front-side)
+  setup[0].dev[0]=1; setup[0].dev[rng()<0.5?1:7]=1;
+  // distribute 10 among other 5, max 4 each, prefer front-ish slots
+  let left = 10;
+  const slotPref = [0,1,7,2,6,3,5,4];
+  while (left > 0){
+    const i = 1 + Math.floor(rng()*5);
+    const p = setup[i];
+    if (p.dev.filter(d=>d>0).length >= 4) continue;
+    const free = slotPref.filter(s=>p.dev[s]===0);
+    p.dev[free[Math.floor(rng()*Math.min(3,free.length))]] = 1;
+    left--;
+  }
+  return setup;
+}
+// Legal destinations for a piece (optionally with a hypothetical facing)
+function ssMovesFor(st, piece, facing){
+  const f = (facing===undefined ? piece.facing : facing);
+  const dests = [];
+  if (!piece.onBoard || piece.shield) return dests;
+  for (let rel=0; rel<8; rel++){
+    const dev = piece.dev[rel];
+    if (!dev) continue;
+    const [dx,dy] = SS_DIRS[(f+rel)%8];
+    let x = piece.x, y = piece.y;
+    while (true){
+      x += dx; y += dy;
+      if (!ssInBoard(x,y)) break;
+      const occ = ssPieceAt(st,x,y);
+      if (occ && occ.side === piece.side) break;
+      dests.push({x,y,capture: occ ? occ.id : null});
+      if (occ) break;
+      if (dev === 1) break; // movement device: 1 step only
+    }
+  }
+  return dests;
+}
+function ssSettingEligible(st, piece){
+  if (!piece.onBoard || piece.shield) return false;
+  const spots = [...SS_FACTORIES, SS_PLANETS[piece.side]];
+  return spots.some(s => Math.abs(s.x-piece.x)+Math.abs(s.y-piece.y) <= 1);
+}
+function ssCheckWin(st){
+  if (st.winner) return st.winner;
+  for (const side of ['red','black']){
+    const foe = SS_OTHER[side];
+    const foeCmd = st.pieces.find(p=>p.home===foe && p.kind==='commander');
+    if (foeCmd && !foeCmd.onBoard){ st.winner=side; st.winReason='commander'; return side; }
+    const planet = SS_PLANETS[foe];
+    const occ = ssPieceAt(st, planet.x, planet.y);
+    if (occ && occ.side===side && !occ.shield){ st.winner=side; st.winReason='planet'; return side; }
+    const foeFighters = st.pieces.filter(p=>p.side===foe && p.kind!=='commander' && !p.shield &&
+      (p.onBoard || p.heldBy===foe));
+    if (st.phase==='play' && foeFighters.length===0){ st.winner=side; st.winReason='annihilation'; return side; }
+  }
+  return null;
+}
+// Apply a capture of `victim` by `captorSide`; returns event info
+function ssCapture(st, victim, captorSide){
+  const ev = { capturedId: victim.id, kind: victim.kind, home: victim.home };
+  // devices return to the neutral factory pool
+  const returned = victim.dev.filter(d=>d===1).length + victim.dev.filter(d=>d===2).length*3;
+  st.pool += returned;
+  ev.devicesReturned = returned;
+  victim.dev = new Array(8).fill(0);
+  victim.onBoard = false; victim.shield = false; victim.x = -1; victim.y = -1;
+  victim.heldBy = captorSide;
+  if (victim.kind === 'commander'){ ssCheckWin(st); }
+  return ev;
+}
+function ssDoMove(st, piece, x, y){
+  const events = [];
+  const occ = ssPieceAt(st,x,y);
+  piece.x = x; piece.y = y;
+  events.push({type:'move', pieceId:piece.id, x, y});
+  if (occ && occ.side !== piece.side){
+    const ev = ssCapture(st, occ, piece.side);
+    events.push(Object.assign({type:'capture'}, ev));
+  }
+  ssCheckWin(st);
+  return events;
+}
+function ssDoRotate(st, piece, facing){
+  piece.facing = ((facing%8)+8)%8;
+  return [{type:'rotate', pieceId:piece.id, facing:piece.facing}];
+}
+// Setting: replace piece.dev with newDev; transfers = [{fromId,count}] taking
+// movement devices from adjacent allied pieces into stock first.
+function ssDoSetting(st, piece, newDev, transfers){
+  const side = piece.side;
+  (transfers||[]).forEach(t=>{
+    const from = st.pieces.find(p=>p.id===t.fromId);
+    let n = t.count;
+    for (let i=0;i<8 && n>0;i++) if (from.dev[i]===1){ from.dev[i]=0; st.stock[side]++; n--; }
+  });
+  const oldMove = piece.dev.filter(d=>d===1).length;
+  const oldAccel = piece.dev.filter(d=>d===2).length;
+  const newMove = newDev.filter(d=>d===1).length;
+  const newAccel = newDev.filter(d=>d===2).length;
+  // device accounting in movement-device equivalents; accel = 3
+  const before = oldMove + oldAccel*3 + st.stock[side];
+  const after = newMove + newAccel*3;
+  if (after > before) return [{type:'error', message:'装置が足りません'}];
+  if (newMove + newAccel > ssMaxDev(piece)) return [{type:'error', message:'装備上限を超えています'}];
+  // surplus equivalents: keep up to stock, conversion surplus (2 per new accel) to pool
+  let surplus = before - after;
+  const toPool = Math.min(surplus, Math.max(0, newAccel-oldAccel)*2);
+  st.pool += toPool; surplus -= toPool;
+  st.stock[side] = surplus;
+  piece.dev = newDev.slice();
+  return [{type:'setting', pieceId:piece.id}];
+}
+function ssDeployKind(piece){
+  // returns 'fighter' (barrier) or 'shield' (anywhere)
+  if (piece.kind==='traitor' || piece.home===piece.heldBy) return 'fighter';
+  return 'shield';
+}
+function ssDoDeploy(st, piece, x, y, slot){
+  const side = piece.heldBy;
+  piece.side = side; piece.heldBy = null; piece.onBoard = true; piece.x = x; piece.y = y;
+  piece.facing = side==='red' ? 5 : 1;
+  piece.dev = new Array(8).fill(0);
+  if (ssDeployKind(Object.assign({}, piece, {heldBy:side})) === 'shield'){
+    piece.shield = true;
+  } else {
+    piece.shield = false;
+    if (st.stock[side] > 0){ st.stock[side]--; piece.dev[(slot===undefined?0:slot)] = 1; }
+  }
+  ssCheckWin(st);
+  return [{type:'deploy', pieceId:piece.id, x, y, shield:piece.shield}];
+}
+// End of turn: factory dice for the side that just acted, then switch turn.
+function ssEndTurn(st, rng){
+  rng = rng || Math.random;
+  const events = [];
+  const side = st.turn;
+  if (!st.winner){
+    for (const f of SS_FACTORIES){
+      const occ = ssPieceAt(st, f.x, f.y);
+      if (occ && occ.side===side && !occ.shield){
+        const roll = 1 + Math.floor(rng()*6);
+        const hit = f.nums.includes(roll);
+        let gained = false;
+        if (hit && st.pool > 0){ st.pool--; st.stock[side]++; gained = true; }
+        events.push({type:'dice', factory:{x:f.x,y:f.y}, roll, hit, gained, pieceId:occ.id, side});
+      }
+    }
+  }
+  st.turn = SS_OTHER[side];
+  st.turnCount++;
+  ssCheckWin(st);
+  return events;
+}
+function ssClone(st){ return JSON.parse(JSON.stringify(st)); }
+/*LOGIC-END*/
+if (typeof module !== 'undefined') module.exports = { SS_DIRS, SS_PLANETS, SS_FACTORIES, SS_OTHER,
+  ssBarrierCells, ssInBarrier, ssFactoryAt, ssPieceAt, ssDevCount, ssMaxDev, ssNewState,
+  ssMakePieces, ssValidateSetup, ssRandomSetup, ssMovesFor, ssSettingEligible, ssCheckWin,
+  ssCapture, ssDoMove, ssDoRotate, ssDoSetting, ssDeployKind, ssDoDeploy, ssEndTurn, ssClone };
+/*CPU-START*/
+// Heuristic evaluation from `side` perspective.
+function ssEval(st, side){
+  if (st.winner) return st.winner===side ? 100000 : -100000;
+  const foe = SS_OTHER[side];
+  let score = 0;
+  const myPlanet = SS_PLANETS[side], foePlanet = SS_PLANETS[foe];
+  for (const p of st.pieces){
+    const mine = p.side===side;
+    const sign = mine ? 1 : -1;
+    if (p.onBoard){
+      let v = p.shield ? 25 : (p.kind==='commander' ? 600 : 110);
+      v += p.dev.filter(d=>d===1).length*9 + p.dev.filter(d=>d===2).length*30;
+      if (!p.shield){
+        const target = mine ? foePlanet : myPlanet;
+        const dist = Math.abs(p.x-target.x)+Math.abs(p.y-target.y);
+        v += (12-dist) * (p.kind==='commander' ? 0.3 : 3.2);
+        if (ssFactoryAt(p.x,p.y)) v += 28;
+        v += ssMovesFor(st,p).length * 1.6;
+      }
+      score += sign*v;
+    } else if (p.heldBy){
+      // held pieces are assets for the holder (deployable)
+      const holderSign = p.heldBy===side ? 1 : -1;
+      if (p.kind!=='commander') score += holderSign * 45;
+    }
+  }
+  score += (st.stock[side]-st.stock[foe]) * 7;
+  // commander exposure: keep commanders away from enemy fighters
+  for (const cmdSide of [side, foe]){
+    const cmd = st.pieces.find(p=>p.home===cmdSide && p.kind==='commander' && p.onBoard);
+    if (!cmd) continue;
+    let minD = 99;
+    for (const p of st.pieces){
+      if (!p.onBoard || p.shield || p.side===cmdSide) continue;
+      minD = Math.min(minD, Math.abs(p.x-cmd.x)+Math.abs(p.y-cmd.y));
+    }
+    if (minD <= 3) score += (cmdSide===side?-1:1) * (4-minD) * 55;
+  }
+  // immediate threats
+  const threatened = {}; // pieceId -> max capture value against it
+  for (const p of st.pieces){
+    if (!p.onBoard || p.shield) continue;
+    const dests = ssMovesFor(st,p);
+    const atkSide = p.side, defSide = SS_OTHER[atkSide];
+    const defPlanet = SS_PLANETS[defSide];
+    for (const d of dests){
+      if (d.x===defPlanet.x && d.y===defPlanet.y)
+        score += (atkSide===side?1:-1) * (atkSide===side ? 900 : 6000);
+      if (d.capture){
+        const victim = st.pieces.find(q=>q.id===d.capture);
+        if (!victim) continue;
+        if (victim.kind==='commander')
+          score += (atkSide===side?1:-1) * (atkSide===side ? 900 : 6000);
+        else {
+          const v = 110 + victim.dev.filter(x=>x===1).length*9 + victim.dev.filter(x=>x===2).length*30;
+          if (!threatened[victim.id] || threatened[victim.id].v < v)
+            threatened[victim.id] = { v, atkSide };
+        }
+      }
+    }
+  }
+  for (const id in threatened){
+    const t = threatened[id];
+    score += (t.atkSide===side?1:-1) * t.v * (t.atkSide===side ? 0.35 : 0.65);
+  }
+  return score;
+}
+// Generate candidate actions for CPU. Action shapes:
+// {kind:'move',pieceId,x,y} {kind:'cmd2',pieceId,steps:[{rotate?}|{x,y}...]}
+// {kind:'rotate',pieceId,facing} {kind:'setting',pieceId,newDev}
+// {kind:'deploy',pieceId,x,y,slot}
+function ssCpuCandidates(st, side){
+  const acts = [];
+  const mine = st.pieces.filter(p=>p.onBoard && p.side===side && !p.shield);
+  for (const p of mine){
+    for (const d of ssMovesFor(st,p)) acts.push({kind:'move', pieceId:p.id, x:d.x, y:d.y});
+    if (p.kind==='commander'){
+      // rotate + move
+      for (let f=0;f<8;f++){
+        if (f===p.facing) continue;
+        for (const d of ssMovesFor(st,p,f))
+          acts.push({kind:'cmd2', pieceId:p.id, steps:[{rotate:f},{x:d.x,y:d.y}]});
+      }
+      // move + move (second move evaluated on clone)
+      for (const d1 of ssMovesFor(st,p)){
+        if (d1.capture) continue;
+        const c = ssClone(st);
+        const cp = c.pieces.find(q=>q.id===p.id);
+        ssDoMove(c, cp, d1.x, d1.y);
+        if (c.winner) continue;
+        for (const d2 of ssMovesFor(c,cp))
+          acts.push({kind:'cmd2', pieceId:p.id, steps:[{x:d1.x,y:d1.y},{x:d2.x,y:d2.y}]});
+      }
+    }
+    // rotate (only if it changes mobility meaningfully)
+    const curMob = ssMovesFor(st,p).length;
+    for (let f=0;f<8;f++){
+      if (f===p.facing) continue;
+      const mob = ssMovesFor(st,p,f).length;
+      const cap = ssMovesFor(st,p,f).some(d=>d.capture);
+      if (cap || mob > curMob) acts.push({kind:'rotate', pieceId:p.id, facing:f});
+    }
+    // setting templates
+    if (ssSettingEligible(st,p)){
+      const dc = ssDevCount(p);
+      if (st.stock[side]>0 && dc < ssMaxDev(p)){
+        // add device to best empty slot (toward enemy planet first)
+        const foePlanet = SS_PLANETS[SS_OTHER[side]];
+        const slots = [];
+        for (let rel=0;rel<8;rel++) if (!p.dev[rel]){
+          const [dx,dy] = SS_DIRS[(p.facing+rel)%8];
+          const dist = Math.abs(p.x+dx-foePlanet.x)+Math.abs(p.y+dy-foePlanet.y);
+          slots.push({rel,dist});
+        }
+        slots.sort((a,b)=>a.dist-b.dist);
+        if (slots.length){
+          const nd = p.dev.slice(); nd[slots[0].rel]=1;
+          acts.push({kind:'setting', pieceId:p.id, newDev:nd});
+        }
+      }
+      const moveDevs = p.dev.map((d,i)=>d===1?i:-1).filter(i=>i>=0);
+      if (moveDevs.length>=3 && !p.dev.includes(2)){
+        const nd = p.dev.slice();
+        nd[moveDevs[0]] = 2;
+        nd[moveDevs[1]] = 0; nd[moveDevs[2]] = 0;
+        acts.push({kind:'setting', pieceId:p.id, newDev:nd});
+      }
+    }
+  }
+  // deploys
+  for (const p of st.pieces.filter(q=>!q.onBoard && q.heldBy===side && q.kind!=='commander')){
+    const kind = ssDeployKind(p);
+    if (kind==='fighter'){
+      for (const c of ssBarrierCells(side)){
+        if (!ssPieceAt(st,c.x,c.y)) acts.push({kind:'deploy', pieceId:p.id, x:c.x, y:c.y, slot:0});
+      }
+    } else {
+      // shield: near own planet / on factory approaches
+      const planet = SS_PLANETS[side];
+      for (let y=0;y<7;y++) for (let x=0;x<7;x++){
+        if (ssPieceAt(st,x,y)) continue;
+        const dist = Math.abs(x-planet.x)+Math.abs(y-planet.y);
+        if (dist<=2 || ssFactoryAt(x,y)) acts.push({kind:'deploy', pieceId:p.id, x, y, slot:0});
+      }
+    }
+  }
+  return acts;
+}
+function ssApplyCpuAction(st, act){
+  const piece = st.pieces.find(p=>p.id===act.pieceId);
+  let events = [];
+  if (act.kind==='move') events = ssDoMove(st, piece, act.x, act.y);
+  else if (act.kind==='rotate') events = ssDoRotate(st, piece, act.facing);
+  else if (act.kind==='setting') events = ssDoSetting(st, piece, act.newDev, []);
+  else if (act.kind==='deploy') events = ssDoDeploy(st, piece, act.x, act.y, act.slot);
+  else if (act.kind==='cmd2'){
+    for (const step of act.steps){
+      if (step.rotate!==undefined) events = events.concat(ssDoRotate(st, piece, step.rotate));
+      else {
+        events = events.concat(ssDoMove(st, piece, step.x, step.y));
+        if (events.some(e=>e.type==='capture') || st.winner) break;
+      }
+    }
+  }
+  return events;
+}
+function ssCpuChoose(st, side, level, rng){
+  rng = rng || Math.random;
+  const acts = ssCpuCandidates(st, side);
+  if (!acts.length) return null;
+  if (level==='easy'){
+    const caps = acts.filter(a=>a.kind==='move' && ssPieceAt(st,a.x,a.y));
+    if (caps.length && rng()<0.7) return caps[Math.floor(rng()*caps.length)];
+    return acts[Math.floor(rng()*acts.length)];
+  }
+  let best = null, bestScore = -Infinity;
+  const foe = SS_OTHER[side];
+  for (const act of acts){
+    const c = ssClone(st);
+    ssApplyCpuAction(c, act);
+    let s = ssEval(c, side);
+    if (level==='hard' && !c.winner){
+      // opponent best capture reply penalty
+      let worst = 0;
+      for (const p of c.pieces.filter(q=>q.onBoard && q.side===foe && !q.shield)){
+        for (const d of ssMovesFor(c,p)){
+          if (!d.capture) continue;
+          const victim = c.pieces.find(q=>q.id===d.capture);
+          const gain = victim.kind==='commander' ? 500 : 110;
+          if (gain>worst) worst = gain;
+        }
+        const myPlanet = SS_PLANETS[side];
+        if (ssMovesFor(c,p).some(d=>d.x===myPlanet.x&&d.y===myPlanet.y)) worst = Math.max(worst,500);
+      }
+      s -= worst*0.85;
+    }
+    s += rng()*3; // tie-break jitter
+    if (s > bestScore){ bestScore = s; best = act; }
+  }
+  return best;
+}
+/*CPU-END*/
+if (typeof module !== 'undefined') module.exports = Object.assign(module.exports||{},
+  { ssEval, ssCpuCandidates, ssApplyCpuAction, ssCpuChoose });
+/* ================= AUDIO ================= */
+let audioCtx = null, soundOn = true, bgmTimer = null, bgmStep = 0;
+function ac(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(f0, f1, dur, type, vol, delay){
+  if (!soundOn) return;
+  try {
+    const c = ac(), t = c.currentTime + (delay||0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(f1,1), t+dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+0.05);
+  } catch(e){}
+}
+function noiseHit(dur, vol, delay, freq){
+  if (!soundOn) return;
+  try {
+    const c = ac(), t = c.currentTime + (delay||0);
+    const len = Math.floor(c.sampleRate*dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*(1-i/len);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq||900;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(f).connect(g).connect(c.destination); src.start(t);
+  } catch(e){}
+}
+const SE = {
+  move(){ tone(300, 900, 0.22, 'sine', 0.08); noiseHit(0.18, 0.04, 0, 2400); },
+  capture(){ noiseHit(0.55, 0.30, 0, 700); tone(160, 40, 0.55, 'sawtooth', 0.16); },
+  rotate(){ tone(500, 750, 0.12, 'square', 0.045); tone(750, 1000, 0.12, 'square', 0.04, 0.1); },
+  dice(){ for (let i=0;i<5;i++) noiseHit(0.05, 0.12, i*0.11, 3200); },
+  produce(){ [880,1174,1568].forEach((f,i)=>tone(f,f,0.22,'triangle',0.11,i*0.1)); },
+  deploy(){ tone(440, 880, 0.25, 'triangle', 0.1); },
+  select(){ tone(700, 700, 0.06, 'sine', 0.05); },
+  win(){ [523,659,784,1046,784,1046].forEach((f,i)=>tone(f,f,0.34,'triangle',0.14,i*0.16)); },
+  lose(){ [392,370,349,311].forEach((f,i)=>tone(f,f*0.98,0.4,'triangle',0.12,i*0.22)); },
+};
+// Original orchestral-style loop: D minor heroic progression (not any existing theme)
+const BGM_CHORDS = [
+  [146.83, 220.00, 293.66, 349.23], // Dm
+  [116.54, 174.61, 233.08, 293.66], // Bb
+  [130.81, 196.00, 261.63, 329.63], // C
+  [110.00, 164.81, 220.00, 277.18], // A
+];
+const BGM_MELODY = [587.33,0,698.46,0, 880,0,698.46,587.33, 523.25,0,659.25,0, 554.37,0,440,0];
+function bgmStart(){
+  if (bgmTimer || !soundOn) return;
+  const stepDur = 420;
+  const tick = () => {
+    if (!soundOn) return;
+    const bar = Math.floor(bgmStep/4) % 4;
+    if (bgmStep % 4 === 0){
+      BGM_CHORDS[bar].forEach(f => tone(f, f, stepDur*4/1000, 'triangle', 0.035));
+      tone(BGM_CHORDS[bar][0]/2, BGM_CHORDS[bar][0]/2, 0.5, 'sine', 0.10); // timpani-ish
+    }
+    const m = BGM_MELODY[bgmStep % 16];
+    if (m) tone(m, m, 0.38, 'sawtooth', 0.028);
+    bgmStep++;
+  };
+  tick();
+  bgmTimer = setInterval(tick, stepDur);
+}
+function bgmStop(){ if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; } }
+
+/* ================= STARFIELD ================= */
+(function(){
+  const cv = document.getElementById('stars'), ctx = cv.getContext('2d');
+  function draw(){
+    cv.width = innerWidth; cv.height = innerHeight;
+    ctx.fillStyle = '#05070f'; ctx.fillRect(0,0,cv.width,cv.height);
+    for (let i=0;i<220;i++){
+      const x = Math.random()*cv.width, y = Math.random()*cv.height;
+      const r = Math.random()*1.4+0.3;
+      ctx.fillStyle = 'rgba(255,255,255,'+(0.35+Math.random()*0.65)+')';
+      ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    }
+  }
+  draw(); addEventListener('resize', draw);
+})();
+
+/* ================= GAME UI STATE ================= */
+const $ = id => document.getElementById(id);
+const SIDE_NAME = { red:'赤い星', black:'黒い星' };
+let mode = 'cpu';           // 'cpu' | '2p' | 'online'
+let mySide = 'red';         // cpu/online: human side
+let cpuLevel = 'normal';
+let st = null;              // game state
+let selectedId = null;
+let highlights = [];        // [{x,y,capture}]
+let uiPhase = 'idle';       // idle | cmdSecond | setting | deployTarget | deploySlot | equipChoice | busy
+let cmdFirstDone = null;    // 'rotate' | 'move' for commander two-action
+let settingDraft = null;    // {pieceId, dev[]}
+let deployPieceId = null;
+let pendingEquip = null;    // {pieceId, side}
+let peekSide = null;
+let logLines = [];
+
+function showScreen(name){
+  ['titleScreen','setupScreen','gameScreen'].forEach(id => $(id).classList.add('hidden'));
+  $(name).classList.remove('hidden');
+}
+function log(msg){
+  logLines.unshift(msg);
+  logLines = logLines.slice(0, 30);
+  $('log').innerHTML = logLines.join('<br>');
+}
+function pieceName(p){
+  if (p.shield) return '盾';
+  if (p.kind==='commander') return '指揮官';
+  return 'SIKAKU';
+}
+function canControl(side){
+  if (!st || st.winner) return false;
+  if (mode==='cpu') return side===mySide;
+  if (mode==='online') return side===mySide;
+  return true; // 2p pass-and-play: current turn side
+}
+function humanTurn(){
+  return st && !st.winner && canControl(st.turn) && uiPhase!=='busy';
+}
+function traitorVisible(p){
+  if (p.kind!=='traitor' || !p.onBoard) return false;
+  if (mode==='cpu' || mode==='online') return p.side===mySide;
+  return peekSide===p.side; // 2p: only while peeking
+}
+
+/* ================= BOARD RENDER ================= */
+const DEV_POS = [[50,4],[86,14],[96,50],[86,86],[50,96],[14,86],[4,50],[14,14]]; // by absolute dir
+function pieceHTML(p){
+  let h = '<div class="piece '+p.side+(p.shield?' shield':'')+(p.id===selectedId?' selected':'')+'" data-pid="'+p.id+'">';
+  if (!p.shield){
+    h += '<div class="arrow" style="transform:rotate('+(p.facing*45)+'deg)">▲</div>';
+    for (let rel=0; rel<8; rel++){
+      const dev = p.dev[rel];
+      if (!dev) continue;
+      const abs = (p.facing+rel)%8;
+      const [lx,ly] = DEV_POS[abs];
+      h += '<div class="dev '+(dev===1?'move':'accel')+'" style="left:'+lx+'%;top:'+ly+'%"></div>';
+    }
+  } else {
+    h += '<div class="arrow">🛡</div>';
+  }
+  if (p.kind==='commander' && !p.shield) h += '<div class="mark">★</div>';
+  if (traitorVisible(p)) h += '<div class="tmark">◆</div>';
+  h += '</div>';
+  return h;
+}
+function renderBoardInto(el, state, opts){
+  opts = opts || {};
+  let h = '';
+  for (let y=0;y<7;y++) for (let x=0;x<7;x++){
+    let cls = 'cell';
+    if (ssInBarrier('red',x,y)) cls += ' barrier-red';
+    if (ssInBarrier('black',x,y)) cls += ' barrier-black';
+    let inner = '';
+    if (x===SS_PLANETS.red.x && y===SS_PLANETS.red.y){ cls += ' planet-red'; inner = '🔴'; }
+    if (x===SS_PLANETS.black.x && y===SS_PLANETS.black.y){ cls += ' planet-black'; inner = '🌍'; }
+    const fac = ssFactoryAt(x,y);
+    if (fac){ cls += ' factory'; inner = '<div class="facNums">'+fac.nums.join('・')+'</div><div class="facIcon">🏭</div>'; }
+    const hl = highlights.find(d=>d.x===x&&d.y===y);
+    if (hl) cls += hl.capture ? ' hl-cap' : ' hl';
+    const p = state ? ssPieceAt(state,x,y) : null;
+    h += '<div class="'+cls+'" data-x="'+x+'" data-y="'+y+'">'+inner+(p?pieceHTML(p):'')+'</div>';
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('.cell').forEach(cell => {
+    cell.onclick = () => { if (opts.onCell) opts.onCell(+cell.dataset.x, +cell.dataset.y); };
+  });
+}
+function renderGame(){
+  renderBoardInto($('board'), st, { onCell: onGameCell });
+  const banner = $('turnBanner');
+  if (st.winner){
+    banner.textContent = '🏆 '+SIDE_NAME[st.winner]+'の勝利！';
+    banner.className = st.winner;
+  } else {
+    banner.textContent = (st.turn==='red'?'🔴 ':'⚫ ') + SIDE_NAME[st.turn] + 'の手番' +
+      (mode!=='2p' ? (st.turn===mySide ? '（あなた）' : '（相手）') : '');
+    banner.className = st.turn;
+  }
+  banner.id = 'turnBanner';
+  renderHand();
+}
+function renderHand(){
+  const area = $('handArea');
+  if (!st || st.winner){ area.innerHTML=''; return; }
+  const side = st.turn;
+  const hand = st.pieces.filter(p=>!p.onBoard && p.heldBy===side && p.kind!=='commander');
+  let h = '<div style="font-size:13px;color:#9fb4ff">手持ち装置 ⬢×'+st.stock[side]+
+          '　工場プール ⬢×'+st.pool+'</div>';
+  if (hand.length && humanTurn()){
+    h += '<div class="handRow">' + hand.map(p =>
+      '<button class="handPiece'+(p.id===deployPieceId?' on':'')+'" data-hand="'+p.id+'">'+
+      (ssDeployKind(p)==='shield' ? '🛡 盾を配置' : '🚀 機体を配置')+'</button>').join('') + '</div>';
+  }
+  area.innerHTML = h;
+  area.querySelectorAll('[data-hand]').forEach(b => {
+    b.onclick = () => startDeploy(+b.dataset.hand);
+  });
+}
+function setMsg(t){ $('gameMsg').textContent = t; }
+function clearSelection(){
+  selectedId = null; highlights = []; settingDraft = null; deployPieceId = null;
+  if (uiPhase!=='busy') uiPhase = 'idle';
+  $('actionArea').innerHTML = '';
+}
+/* ================= TURN FLOW ================= */
+function describeEvents(events, side){
+  for (const e of events){
+    if (e.type==='capture'){
+      const what = e.kind==='commander' ? '指揮官を撃破！' :
+        e.kind==='traitor' ? '反逆者を捕獲（味方になります）' : 'SIKAKUを捕獲（盾にできます）';
+      log((side==='red'?'🔴':'⚫')+' '+what);
+      SE.capture();
+    }
+    if (e.type==='deploy') log((side==='red'?'🔴':'⚫')+' '+(e.shield?'盾を配置':'機体を配置'));
+    if (e.type==='setting') log((side==='red'?'🔴':'⚫')+' セッティング');
+    if (e.type==='rotate') SE.rotate();
+    if (e.type==='move') SE.move();
+    if (e.type==='deploy') SE.deploy();
+  }
+}
+function finishTurn(){
+  // dice + turn switch, with animation; then hand over
+  const side = st.turn;
+  const events = ssEndTurn(st);
+  clearSelection();
+  renderGame();
+  const diceEvents = events.filter(e=>e.type==='dice');
+  const proceed = () => {
+    if (st.winner){ showWin(); renderGame(); syncOnline(); return; }
+    const gain = diceEvents.find(e=>e.gained);
+    if (gain && canControl(side)){
+      const piece = st.pieces.find(p=>p.id===gain.pieceId);
+      if (piece && ssDevCount(piece) < ssMaxDev(piece)){
+        pendingEquip = { pieceId: piece.id, side };
+        uiPhase = 'equipChoice';
+        setMsg('移動装置を入手！占領中の機体に今すぐ装備できます');
+        renderEquipChoice(piece);
+        renderGame();
+        return;
+      }
+    }
+    afterTurn();
+  };
+  if (diceEvents.length){
+    uiPhase = 'busy';
+    showDice(diceEvents, proceed);
+  } else proceed();
+}
+function afterTurn(){
+  uiPhase = 'idle';
+  renderGame();
+  syncOnline();
+  if (st.winner){ showWin(); return; }
+  if (mode==='cpu' && st.turn!==mySide) setTimeout(cpuTurn, 750);
+  else setMsg(humanTurn() ? '機体を選んでください' : '相手の手番です…');
+}
+function showDice(diceEvents, done){
+  const ov = $('diceOverlay');
+  ov.classList.remove('hidden');
+  SE.dice();
+  const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+  let i = 0;
+  const iv = setInterval(()=>{ $('diceBox').textContent = faces[Math.floor(Math.random()*6)]; i++; }, 90);
+  setTimeout(()=>{
+    clearInterval(iv);
+    const lines = diceEvents.map(e =>
+      '工場('+e.factory.x+','+e.factory.y+') サイコロ '+e.roll+' → '+
+      (e.gained ? '移動装置を生産！' : e.hit ? '当たったがプールに装置がない' : '生産なし'));
+    $('diceBox').textContent = faces[diceEvents[0].roll-1];
+    $('diceText').innerHTML = lines.join('<br>');
+    if (diceEvents.some(e=>e.gained)) SE.produce();
+    diceEvents.forEach(e=>log('🎲 '+lines[diceEvents.indexOf(e)]));
+    setTimeout(()=>{ ov.classList.add('hidden'); done(); }, 1300);
+  }, 800);
+}
+function renderEquipChoice(piece){
+  const area = $('actionArea');
+  let h = '<div class="slotGrid">';
+  const pos = [[7,0,1],[6,-1,2],[5,4,3]]; // rel slots by grid position rows
+  const gridRel = [7,0,1,6,-1,2,5,4,3];
+  gridRel.forEach(rel=>{
+    if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
+    const abs = (piece.facing+rel)%8;
+    const dev = piece.dev[rel];
+    h += '<div class="slot" data-equip="'+rel+'">'+(dev===1?'⬢':dev===2?'●':'＋')+'</div>';
+  });
+  h += '</div><button class="btn small" id="equipSkipBtn">装備せずストックへ</button>';
+  area.innerHTML = h;
+  area.querySelectorAll('[data-equip]').forEach(el=>{
+    el.onclick = () => {
+      const rel = +el.dataset.equip;
+      if (piece.dev[rel]) return;
+      if (st.stock[pendingEquip.side]<=0) return;
+      st.stock[pendingEquip.side]--;
+      piece.dev[rel] = 1;
+      SE.produce();
+      pendingEquip = null;
+      $('actionArea').innerHTML = '';
+      afterTurn();
+    };
+  });
+  $('equipSkipBtn').onclick = () => {
+    pendingEquip = null;
+    $('actionArea').innerHTML = '';
+    afterTurn();
+  };
+}
+function showWin(){
+  const reasonText = { commander:'相手の指揮官を倒した！', planet:'相手の惑星を占領した！',
+    annihilation:'相手の機体をすべて倒した！' }[st.winReason] || '';
+  $('winTitle').textContent = '🏆 ' + SIDE_NAME[st.winner] + 'の勝利！';
+  $('winText').textContent = reasonText;
+  $('winOverlay').classList.remove('hidden');
+  if (mode==='2p' || st.winner===mySide) SE.win(); else SE.lose();
+}
+function cpuTurn(){
+  if (!st || st.winner || st.turn===mySide) return;
+  uiPhase = 'busy';
+  setMsg('CPUが考えています…');
+  setTimeout(()=>{
+    const act = ssCpuChoose(st, st.turn, cpuLevel);
+    if (!act){ finishTurn(); return; }
+    const side = st.turn;
+    const events = ssApplyCpuAction(st, act);
+    describeEvents(events, side);
+    // CPU auto-equips produced device: handled in finishTurn via stock; equip now if possible after dice
+    finishTurnCpu();
+  }, 500);
+}
+function finishTurnCpu(){
+  const side = st.turn;
+  const events = ssEndTurn(st);
+  clearSelection();
+  renderGame();
+  const diceEvents = events.filter(e=>e.type==='dice');
+  const proceed = () => {
+    const gain = diceEvents.find(e=>e.gained);
+    if (gain){
+      const piece = st.pieces.find(p=>p.id===gain.pieceId);
+      if (piece && ssDevCount(piece)<ssMaxDev(piece) && st.stock[side]>0){
+        const free = [0,1,7,2,6,3,5,4].find(r=>!piece.dev[r]);
+        if (free!==undefined){ st.stock[side]--; piece.dev[free]=1; }
+      }
+    }
+    uiPhase = 'idle';
+    renderGame();
+    if (st.winner){ showWin(); return; }
+    setMsg('あなたの手番です。機体を選んでください');
+  };
+  if (diceEvents.length){ uiPhase='busy'; showDice(diceEvents, proceed); }
+  else proceed();
+}
+
+/* ================= GAME INTERACTION ================= */
+function onGameCell(x, y){
+  if (!humanTurn()) return;
+  ac(); bgmStart();
+  const hl = highlights.find(d=>d.x===x&&d.y===y);
+  if (hl && uiPhase==='deployTarget'){ doDeployAt(x,y); return; }
+  if (hl && selectedId!==null){ doHumanMove(x,y); return; }
+  const p = ssPieceAt(st,x,y);
+  if (p && p.side===st.turn && !p.shield && canControl(p.side)){
+    selectPiece(p);
+  } else {
+    clearSelection(); renderGame();
+    setMsg('機体を選んでください');
+  }
+}
+function selectPiece(p){
+  selectedId = p.id;
+  deployPieceId = null;
+  highlights = ssMovesFor(st,p);
+  uiPhase = cmdFirstDone ? 'cmdSecond' : 'idle';
+  SE.select();
+  setMsg(pieceName(p)+'を選択中。移動先をタップ'+(p.kind==='commander'?'（指揮官は2回行動可）':''));
+  renderActionButtons(p);
+  renderGame();
+}
+function renderActionButtons(p){
+  const area = $('actionArea');
+  let h = '<div class="row">';
+  h += '<button class="btn small" id="rotateBtn">🧭 向きを変える</button>';
+  if (ssSettingEligible(st,p) && !cmdFirstDone)
+    h += '<button class="btn small" id="settingBtn">🔧 セッティング</button>';
+  if (cmdFirstDone)
+    h += '<button class="btn small gold" id="endActionBtn">手番を終える</button>';
+  h += '</div>';
+  area.innerHTML = h;
+  $('rotateBtn').onclick = () => renderRotatePad(p);
+  const sb = $('settingBtn');
+  if (sb) sb.onclick = () => startSetting(p);
+  const eb = $('endActionBtn');
+  if (eb) eb.onclick = () => { cmdFirstDone = null; finishTurn(); };
+}
+function renderRotatePad(p){
+  const area = $('actionArea');
+  const arrows = ['↖','↑','↗','←','🚀','→','↙','↓','↘'];
+  const dirs = [7,0,1,6,-1,2,5,4,3];
+  let h = '<div class="msg">向きを選んでください</div><div class="slotGrid">';
+  dirs.forEach(d=>{
+    if (d<0){ h += '<div class="slot center">🚀</div>'; return; }
+    h += '<div class="slot" data-dir="'+d+'">'+arrows[dirs.indexOf(d)]+'</div>';
+  });
+  h += '</div><button class="btn small" id="rotateCancelBtn">やめる</button>';
+  area.innerHTML = h;
+  area.querySelectorAll('[data-dir]').forEach(el=>{
+    el.onclick = () => {
+      const dir = +el.dataset.dir;
+      if (dir === p.facing){ selectPiece(p); return; }
+      const events = ssDoRotate(st, p, dir);
+      describeEvents(events, st.turn);
+      if (p.kind==='commander' && !cmdFirstDone){
+        cmdFirstDone = 'rotate';
+        highlights = ssMovesFor(st,p);
+        uiPhase = 'cmdSecond';
+        setMsg('指揮官：続けて移動できます（移動先をタップ）');
+        renderActionButtons(p);
+        renderGame();
+      } else {
+        cmdFirstDone = null;
+        finishTurn();
+      }
+    };
+  });
+  $('rotateCancelBtn').onclick = () => selectPiece(p);
+}
+function doHumanMove(x, y){
+  const p = st.pieces.find(q=>q.id===selectedId);
+  const side = st.turn;
+  const events = ssDoMove(st, p, x, y);
+  describeEvents(events, side);
+  const captured = events.some(e=>e.type==='capture');
+  highlights = [];
+  renderGame();
+  if (st.winner){ cmdFirstDone=null; finishTurn(); return; }
+  if (p.kind==='commander' && !cmdFirstDone && !captured){
+    cmdFirstDone = 'move';
+    selectedId = p.id;
+    highlights = ssMovesFor(st,p);
+    uiPhase = 'cmdSecond';
+    setMsg('指揮官：もう1回移動できます');
+    renderActionButtons(p);
+    renderGame();
+    return;
+  }
+  cmdFirstDone = null;
+  finishTurn();
+}
+/* ---- setting editor ---- */
+function startSetting(p){
+  settingDraft = { pieceId:p.id, dev:p.dev.slice() };
+  uiPhase = 'setting';
+  highlights = [];
+  renderSettingEditor(p);
+  renderGame();
+}
+function settingAccounting(p, draftDev){
+  const side = p.side;
+  const oldEq = p.dev.filter(d=>d===1).length + p.dev.filter(d=>d===2).length*3;
+  const newEq = draftDev.filter(d=>d===1).length + draftDev.filter(d=>d===2).length*3;
+  return { ok: newEq <= oldEq + st.stock[side], stockAfter: oldEq + st.stock[side] - newEq };
+}
+function renderSettingEditor(p){
+  const area = $('actionArea');
+  const acc = settingAccounting(p, settingDraft.dev);
+  const gridRel = [7,0,1,6,-1,2,5,4,3];
+  let h = '<div class="msg">セッティング：マスをタップで ⬢移動装置→●加速装置→なし<br>'+
+    'ストック ⬢×'+st.stock[p.side]+'（確定後 ⬢×'+Math.max(acc.stockAfter,0)+'）'+
+    (acc.ok?'':' <span style="color:#ff8a8a">装置が足りません（加速装置は移動装置3つ分）</span>')+'</div>';
+  h += '<div class="slotGrid">';
+  gridRel.forEach(rel=>{
+    if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
+    const dev = settingDraft.dev[rel];
+    h += '<div class="slot" data-slot="'+rel+'">'+(dev===1?'⬢':dev===2?'●':'・')+'</div>';
+  });
+  h += '</div>';
+  // transfers from adjacent allies near same factory/planet
+  const allies = st.pieces.filter(q=>q.onBoard && q.side===p.side && q.id!==p.id && !q.shield &&
+    Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1 && q.dev.includes(1));
+  allies.forEach(q=>{
+    h += '<button class="btn small" data-transfer="'+q.id+'">隣の味方から⬢を1つ受け取る</button>';
+  });
+  h += '<div class="row"><button class="btn small gold" id="settingOkBtn" '+(acc.ok?'':'disabled')+'>確定（1手使う）</button>'+
+       '<button class="btn small" id="settingCancelBtn">やめる</button></div>';
+  area.innerHTML = h;
+  area.querySelectorAll('[data-slot]').forEach(el=>{
+    el.onclick = () => {
+      const rel = +el.dataset.slot;
+      settingDraft.dev[rel] = (settingDraft.dev[rel]+1)%3;
+      if (settingDraft.dev.filter(d=>d>0).length > ssMaxDev(p)) settingDraft.dev[rel] = 0;
+      renderSettingEditor(p);
+    };
+  });
+  area.querySelectorAll('[data-transfer]').forEach(el=>{
+    el.onclick = () => {
+      const from = st.pieces.find(q=>q.id===+el.dataset.transfer);
+      const idx = from.dev.indexOf(1);
+      if (idx>=0){ from.dev[idx]=0; st.stock[p.side]++; SE.select(); }
+      renderSettingEditor(p); renderGame();
+    };
+  });
+  $('settingOkBtn').onclick = () => {
+    const events = ssDoSetting(st, p, settingDraft.dev, []);
+    if (events[0] && events[0].type==='error'){ setMsg(events[0].message); return; }
+    describeEvents(events, st.turn);
+    settingDraft = null;
+    finishTurn();
+  };
+  $('settingCancelBtn').onclick = () => { settingDraft=null; selectPiece(p); };
+}
+/* ---- deploy ---- */
+function startDeploy(pieceId){
+  if (!humanTurn() || cmdFirstDone) return;
+  const p = st.pieces.find(q=>q.id===pieceId);
+  deployPieceId = pieceId;
+  selectedId = null;
+  uiPhase = 'deployTarget';
+  highlights = [];
+  if (ssDeployKind(p)==='fighter'){
+    for (const c of ssBarrierCells(st.turn))
+      if (!ssPieceAt(st,c.x,c.y)) highlights.push({x:c.x,y:c.y});
+    setMsg('配置先（自軍バリヤ内）をタップ');
+  } else {
+    for (let y=0;y<7;y++) for (let x=0;x<7;x++)
+      if (!ssPieceAt(st,x,y)) highlights.push({x,y});
+    setMsg('盾の配置先（どこでも）をタップ');
+  }
+  $('actionArea').innerHTML = '<button class="btn small" id="deployCancelBtn">やめる</button>';
+  $('deployCancelBtn').onclick = () => { clearSelection(); renderGame(); setMsg('機体を選んでください'); };
+  renderGame();
+}
+function doDeployAt(x, y){
+  const p = st.pieces.find(q=>q.id===deployPieceId);
+  if (ssDeployKind(p)==='fighter' && st.stock[st.turn]>0){
+    // choose slot for the 1 device
+    uiPhase = 'deploySlot';
+    highlights = [];
+    const area = $('actionArea');
+    const gridRel = [7,0,1,6,-1,2,5,4,3];
+    let h = '<div class="msg">移動装置⬢を付ける向きを選んでください</div><div class="slotGrid">';
+    gridRel.forEach(rel=>{
+      if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
+      h += '<div class="slot" data-dslot="'+rel+'">⬢</div>';
+    });
+    h += '</div>';
+    area.innerHTML = h;
+    area.querySelectorAll('[data-dslot]').forEach(el=>{
+      el.onclick = () => finishDeploy(p, x, y, +el.dataset.dslot);
+    });
+    renderGame();
+    return;
+  }
+  finishDeploy(p, x, y, 0);
+}
+function finishDeploy(p, x, y, slot){
+  const events = ssDoDeploy(st, p, x, y, slot);
+  describeEvents(events, st.turn);
+  deployPieceId = null;
+  finishTurn();
+}
+/* ================= SETUP ================= */
+let setupSide = 'red', setupArr = [], setupSel = 0, setupCallback = null;
+function startSetup(side, callback){
+  setupSide = side;
+  setupArr = ssRandomSetup(side);
+  setupSel = 0;
+  setupCallback = callback;
+  showScreen('setupScreen');
+  $('setupTitle').textContent = (side==='red'?'🔴 赤い星':'⚫ 黒い星') + 'の初期配置（相手には見えません）';
+  renderSetup();
+}
+function setupPseudoState(){
+  return { pieces: setupArr.map((s,i)=>({ id:i, side:setupSide, home:setupSide, kind:s.kind,
+    x:s.x, y:s.y, facing:s.facing, dev:s.dev, onBoard:true, shield:false, heldBy:null })) };
+}
+function renderSetup(){
+  const savedSel = selectedId;
+  selectedId = setupSel;
+  const savedTraitorVis = peekSide;
+  peekSide = setupSide;
+  const keepMode = mode; mode = '2p'; // traitor marks visible via peek in setup
+  renderBoardInto($('setupBoard'), setupPseudoState(), { onCell: onSetupCell });
+  mode = keepMode; peekSide = savedTraitorVis; selectedId = savedSel;
+  $('setupBoard').id = 'setupBoard';
+  $('setupBoard').style.display = 'grid';
+  $('setupBoard').style.gridTemplateColumns = 'repeat(7,1fr)';
+  $('setupBoard').style.gap = '2px';
+  const total = setupArr.reduce((n,s)=>n+s.dev.filter(d=>d>0).length,0);
+  const err = ssValidateSetup(setupSide, setupArr);
+  $('setupMsg').innerHTML =
+    '機体をタップして選択 → バリヤ内の空きマスをタップで移動<br>'+
+    '移動装置 合計 '+total+'/12（指揮官は2つ固定）'+
+    (err ? '<br><span style="color:#ff8a8a">'+err+'</span>' : '<br><span style="color:#57e389">配置OK！</span>');
+  renderSetupEditor();
+}
+function onSetupCell(x, y){
+  ac();
+  const idx = setupArr.findIndex(s=>s.x===x&&s.y===y);
+  if (idx>=0){ setupSel = idx; SE.select(); renderSetup(); return; }
+  if (ssInBarrier(setupSide,x,y)){
+    setupArr[setupSel].x = x; setupArr[setupSel].y = y;
+    SE.move(); renderSetup();
+  }
+}
+function renderSetupEditor(){
+  const s = setupArr[setupSel];
+  const kindName = s.kind==='commander' ? '★指揮官' : s.kind==='traitor' ? '◆反逆者' : 'SIKAKU';
+  const gridRel = [7,0,1,6,-1,2,5,4,3];
+  let h = '<div class="msg">選択中：'+kindName+'（向き '+
+    ['北','北東','東','南東','南','南西','西','北西'][s.facing]+'）装置はマスタップで付け外し</div>';
+  h += '<div class="slotGrid">';
+  gridRel.forEach(rel=>{
+    if (rel<0){ h += '<div class="slot center">🚀</div>'; return; }
+    h += '<div class="slot" data-sslot="'+rel+'">'+(s.dev[rel]?'⬢':'・')+'</div>';
+  });
+  h += '</div><div class="row">';
+  h += '<button class="btn small" id="rotLBtn">⟲ 向き</button>';
+  h += '<button class="btn small" id="rotRBtn">向き ⟳</button>';
+  if (s.kind!=='commander')
+    h += '<button class="btn small" id="traitorToggleBtn">'+(s.kind==='traitor'?'反逆者をやめる':'◆反逆者にする')+'</button>';
+  h += '</div>';
+  $('setupEditor').innerHTML = h;
+  $('setupEditor').querySelectorAll('[data-sslot]').forEach(el=>{
+    el.onclick = () => {
+      const rel = +el.dataset.sslot;
+      s.dev[rel] = s.dev[rel] ? 0 : 1;
+      SE.select(); renderSetup();
+    };
+  });
+  $('rotLBtn').onclick = () => { s.facing = (s.facing+7)%8; SE.rotate(); renderSetup(); };
+  $('rotRBtn').onclick = () => { s.facing = (s.facing+1)%8; SE.rotate(); renderSetup(); };
+  const tb = $('traitorToggleBtn');
+  if (tb) tb.onclick = () => {
+    if (s.kind==='traitor'){
+      const other = setupArr.find(q=>q.kind==='plain');
+      if (other){ other.kind='traitor'; s.kind='plain'; }
+    } else {
+      const other = setupArr.find(q=>q.kind==='traitor');
+      if (other){ other.kind='plain'; s.kind='traitor'; }
+    }
+    SE.select(); renderSetup();
+  };
+}
+$('autoSetupBtn').onclick = () => { setupArr = ssRandomSetup(setupSide); renderSetup(); };
+$('setupDoneBtn').onclick = () => {
+  const err = ssValidateSetup(setupSide, setupArr);
+  if (err){ $('setupMsg').innerHTML = '<span style="color:#ff8a8a">'+err+'</span>'; return; }
+  const cb = setupCallback; setupCallback = null;
+  if (cb) cb(JSON.parse(JSON.stringify(setupArr)));
+};
+$('setupBackBtn').onclick = () => { stopOnline(); showScreen('titleScreen'); };
+
+/* ================= GAME START ================= */
+function buildGame(redSetup, blackSetup){
+  st = ssNewState();
+  const reds = ssMakePieces('red', redSetup);
+  const blacks = ssMakePieces('black', blackSetup);
+  reds.forEach((p,i)=>p.id=i+1);
+  blacks.forEach((p,i)=>p.id=i+7);
+  st.pieces = [...reds, ...blacks];
+  st.phase = 'play';
+  st.turn = 'red';
+  st.ready = { red:true, black:true };
+  logLines = [];
+  cmdFirstDone = null;
+  clearSelection();
+  showScreen('gameScreen');
+  renderGame();
+  log('🚀 戦闘開始！赤い星の先手');
+  if (mode==='cpu' && st.turn!==mySide){ setMsg('CPUの手番です…'); setTimeout(cpuTurn, 900); }
+  else setMsg('機体を選んでください');
+  bgmStart();
+}
+function coverScreen(title, text, btnLabel, cb){
+  $('coverTitle').textContent = title;
+  $('coverText').textContent = text;
+  $('coverBtn').textContent = btnLabel;
+  $('coverOverlay').classList.remove('hidden');
+  $('coverBtn').onclick = () => { $('coverOverlay').classList.add('hidden'); ac(); cb(); };
+}
+function startCpuGame(){
+  mode = 'cpu';
+  startSetup(mySide, humanSetup => {
+    const cpuSide = SS_OTHER[mySide];
+    const cpuSetup = ssRandomSetup(cpuSide);
+    if (mySide==='red') buildGame(humanSetup, cpuSetup);
+    else buildGame(cpuSetup, humanSetup);
+  });
+}
+function start2pGame(){
+  mode = '2p';
+  coverScreen('🔴 赤い星の配置', '黒い星の人は見ないでください。赤い星の人が配置します。', '配置を始める', () => {
+    startSetup('red', redSetup => {
+      coverScreen('⚫ 黒い星の配置', '赤い星の人は見ないでください。黒い星の人が配置します。', '配置を始める', () => {
+        startSetup('black', blackSetup => buildGame(redSetup, blackSetup));
+      });
+    });
+  });
+}
+
+/* ================= ONLINE ================= */
+const SB_URL = 'https://dyclzavipuynrpaqaxje.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Y2x6YXZpcHV5bnJwYXFheGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODk2NzIsImV4cCI6MjExMTk2NTY3Mn0.GwrsPCGrNlZVSmiT2WVqwu2qpRjnQ5J7ogKU0xf4stQ';
+let online = null; // {code, version, pollTimer, doc}
+function sbHeaders(){
+  return { 'apikey':SB_KEY, 'Authorization':'Bearer '+SB_KEY, 'Content-Type':'application/json' };
+}
+async function sbGetRoom(code){
+  const r = await fetch(SB_URL+'/rest/v1/space_rooms?code=eq.'+code+'&select=*', { headers:sbHeaders() });
+  if (!r.ok) throw new Error('HTTP '+r.status);
+  const rows = await r.json();
+  return rows[0] || null;
+}
+async function sbWriteRoom(code, doc, insert){
+  const r = await fetch(SB_URL+'/rest/v1/space_rooms'+(insert?'':'?code=eq.'+code), {
+    method: insert ? 'POST' : 'PATCH',
+    headers: Object.assign(sbHeaders(), { 'Prefer':'return=minimal' }),
+    body: JSON.stringify(insert ? { code, state:doc } : { state:doc, updated_at:new Date().toISOString() })
+  });
+  if (!r.ok) throw new Error('HTTP '+r.status);
+}
+function onlineError(e){
+  alert('オンライン対戦の準備がまだできていないようです（データベース未設定）。\n管理者が schema.sql を実行すると使えるようになります。\n詳細: '+e.message);
+  stopOnline();
+  showScreen('titleScreen');
+}
+async function createRoom(){
+  mode = 'online'; mySide = 'red';
+  for (let attempt=0; attempt<8; attempt++){
+    const code = String(100 + Math.floor(Math.random()*900));
+    try {
+      const existing = await sbGetRoom(code);
+      if (existing) continue;
+      const doc = { phase:'setup', setups:{red:null,black:null}, game:null, version:1 };
+      await sbWriteRoom(code, doc, true);
+      online = { code, version:1, doc, pollTimer:null };
+      const link = location.origin + location.pathname + '?room=' + code;
+      coverScreen('🌐 部屋番号 '+code,
+        '招待リンク: '+link+'\n相手が入ったら配置を始めます。あなたは🔴赤い星です。',
+        '配置を始める', () => onlineSetup());
+      startOnlinePoll();
+      return;
+    } catch(e){ onlineError(e); return; }
+  }
+  alert('部屋を作れませんでした。もう一度お試しください。');
+}
+async function joinRoom(code){
+  mode = 'online'; mySide = 'black';
+  try {
+    const row = await sbGetRoom(code);
+    if (!row){ alert('部屋 '+code+' が見つかりません'); return; }
+    online = { code, version: row.state.version||1, doc: row.state, pollTimer:null };
+    startOnlinePoll();
+    if (row.state.game){
+      st = row.state.game;
+      showScreen('gameScreen'); clearSelection(); renderGame();
+      setMsg(st.turn===mySide ? 'あなたの手番です' : '相手の手番です…');
+      bgmStart();
+    } else {
+      onlineSetup();
+    }
+  } catch(e){ onlineError(e); }
+}
+function onlineSetup(){
+  startSetup(mySide, async setup => {
+    try {
+      const row = await sbGetRoom(online.code);
+      const doc = row.state;
+      doc.setups[mySide] = setup;
+      doc.version = (doc.version||1)+1;
+      if (doc.setups.red && doc.setups.black && !doc.game){
+        // build game deterministically
+        const keepMode = mode;
+        buildGameSilent(doc.setups.red, doc.setups.black);
+        doc.game = st; doc.phase = 'play';
+        mode = keepMode;
+      }
+      await sbWriteRoom(online.code, doc, false);
+      online.doc = doc; online.version = doc.version;
+      if (doc.game){
+        showScreen('gameScreen'); clearSelection(); renderGame();
+        setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
+        bgmStart();
+      } else {
+        coverScreen('⏳ 相手の配置待ち', '相手が配置を終えると自動で始まります。部屋番号: '+online.code, 'OK', ()=>{});
+        showScreen('titleScreen');
+      }
+    } catch(e){ onlineError(e); }
+  });
+}
+function buildGameSilent(redSetup, blackSetup){
+  st = ssNewState();
+  const reds = ssMakePieces('red', redSetup);
+  const blacks = ssMakePieces('black', blackSetup);
+  reds.forEach((p,i)=>p.id=i+1);
+  blacks.forEach((p,i)=>p.id=i+7);
+  st.pieces = [...reds, ...blacks];
+  st.phase = 'play'; st.turn = 'red'; st.ready = {red:true,black:true};
+  logLines = []; cmdFirstDone = null;
+}
+function startOnlinePoll(){
+  stopOnlinePoll();
+  online.pollTimer = setInterval(async () => {
+    if (!online) return;
+    try {
+      const row = await sbGetRoom(online.code);
+      if (!row) return;
+      const doc = row.state;
+      if ((doc.version||0) <= online.version) return;
+      online.version = doc.version; online.doc = doc;
+      if (doc.game && mode==='online'){
+        const wasSetup = !st || st.phase!=='play';
+        st = doc.game;
+        $('coverOverlay').classList.add('hidden');
+        showScreen('gameScreen');
+        clearSelection(); renderGame();
+        if (st.winner) showWin();
+        else setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
+        if (wasSetup) bgmStart();
+      }
+    } catch(e){ /* transient */ }
+  }, 1500);
+}
+function stopOnlinePoll(){ if (online && online.pollTimer){ clearInterval(online.pollTimer); online.pollTimer=null; } }
+function stopOnline(){ stopOnlinePoll(); online = null; }
+async function syncOnline(){
+  if (mode!=='online' || !online || !st) return;
+  try {
+    const row = await sbGetRoom(online.code);
+    const doc = row ? row.state : online.doc;
+    doc.game = st; doc.phase = 'play';
+    doc.version = (doc.version||1)+1;
+    await sbWriteRoom(online.code, doc, false);
+    online.doc = doc; online.version = doc.version;
+  } catch(e){ /* will resync on next poll/write */ }
+}
+
+/* ================= TUTORIAL ================= */
+const TUT = [
+  ['🚀','SPACE SHOUGIは、赤い星と黒い星の宇宙戦争。7×7の盤で、6機の宇宙戦闘機SIKAKUを操ります。'],
+  ['🏭','盤の対角線には宇宙工場が3つ。工場を占領していると、手番の最後にサイコロを振って移動装置を生産できます（工場の数字が出たら成功）。'],
+  ['⬢','機体には8方向のスロットがあり、移動装置⬢を付けた方向へ1マス進めます。加速装置●ならその方向へどこまでも直進！装備は最大4つ（指揮官は8つ）。'],
+  ['🧭','機体には向きがあります。装置の方向は向きを基準に決まるので、「向きを変える」ことも大事な1手です。'],
+  ['★','指揮官★は2回行動できます（向き変更＋移動、または移動＋移動）。ただし捕まると即負け！'],
+  ['◆','各軍に反逆者が2機隠れています。捕まえると味方になり、自分のバリヤ内に配置して使えます。普通の機体を捕まえると盾🛡として配置できます。'],
+  ['🔧','工場や自分の惑星の上・隣では「セッティング」ができます。装置の付け替えや、移動装置3つを加速装置1つへの改造ができます（1手消費）。'],
+  ['🎲','初期配置は相手に見えないように行います。指揮官に装置2つ、残り5機に合計10個を自由に割り振り、バリヤ内に配置します。'],
+  ['🏆','勝ち方は3つ：相手の指揮官を倒す／相手の惑星を占領する／相手の指揮官以外の機体をすべて倒す。'],
+];
+let tutIdx = 0;
+function showTut(){
+  $('tutIcon').textContent = TUT[tutIdx][0];
+  $('tutText').textContent = TUT[tutIdx][1];
+  $('tutPrevBtn').disabled = tutIdx===0;
+  $('tutNextBtn').textContent = tutIdx===TUT.length-1 ? 'はじめる ▶' : '次へ ▶';
+}
+$('tutorialBtn').onclick = () => { ac(); tutIdx=0; showTut(); $('tutorialOverlay').classList.remove('hidden'); };
+$('tutPrevBtn').onclick = () => { if (tutIdx>0){ tutIdx--; showTut(); } };
+$('tutNextBtn').onclick = () => {
+  if (tutIdx<TUT.length-1){ tutIdx++; showTut(); }
+  else $('tutorialOverlay').classList.add('hidden');
+};
+$('tutCloseBtn').onclick = () => $('tutorialOverlay').classList.add('hidden');
+
+/* ================= OPENING ================= */
+const STORY = '21XX年。地球環境の悪化により、人類は地球によく似た2つの星が存在する銀河へと移住した。\n\n' +
+  '赤い星と黒い星は、不足する資源を分かち合い、共に栄えてきた。\n\n' +
+  'しかしある事件を発端に、2つの惑星の間で資源をめぐる戦争が始まり、戦いは長期にわたっていた。\n\n' +
+  '2つの星の間には、宇宙戦闘機「SIKAKU」の生産工場が3つ存在する。SIKAKUのパワーアップに必要なエネルギーは、この工場の位置でしか生まれない。\n\n' +
+  '工場を制する者が、戦争を制する。\n\n' +
+  '指揮官よ、機体に装置を装備し、反逆者の影に注意しながら、敵の惑星を目指せ――';
+$('openingBtn').onclick = () => {
+  ac(); bgmStart();
+  const wrap = $('crawlWrap'), crawl = $('crawl');
+  crawl.textContent = STORY;
+  crawl.style.animation = 'none';
+  void crawl.offsetWidth;
+  crawl.style.animation = '';
+  wrap.classList.remove('hidden');
+  const hide = () => { wrap.classList.add('hidden'); wrap.onclick = null; };
+  wrap.onclick = hide;
+  setTimeout(hide, 47000);
+};
+
+/* ================= TITLE WIRING ================= */
+$('sideSeg').querySelectorAll('button').forEach(b=>{
+  b.onclick = () => {
+    $('sideSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); mySide = b.dataset.side; ac(); SE.select();
+  };
+});
+$('levelSeg').querySelectorAll('button').forEach(b=>{
+  b.onclick = () => {
+    $('levelSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); cpuLevel = b.dataset.level; ac(); SE.select();
+  };
+});
+$('cpuBtn').onclick = () => { ac(); bgmStart(); startCpuGame(); };
+$('twoPBtn').onclick = () => { ac(); bgmStart(); start2pGame(); };
+$('createRoomBtn').onclick = () => { ac(); createRoom(); };
+$('joinRoomBtn').onclick = () => {
+  const code = $('roomCodeInput').value.trim();
+  if (!/^\d{3}$/.test(code)){ alert('部屋番号は3桁の数字です'); return; }
+  ac(); joinRoom(code);
+};
+$('soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  $('soundBtn').textContent = soundOn ? '🔊 音 ON' : '🔇 音 OFF';
+  if (soundOn){ ac(); bgmStart(); } else bgmStop();
+};
+$('quitBtn').onclick = () => { stopOnline(); bgmStop(); showScreen('titleScreen'); };
+$('winAgainBtn').onclick = () => {
+  $('winOverlay').classList.add('hidden');
+  if (mode==='cpu') startCpuGame();
+  else if (mode==='2p') start2pGame();
+  else { stopOnline(); showScreen('titleScreen'); }
+};
+$('winTitleBtn').onclick = () => {
+  $('winOverlay').classList.add('hidden');
+  stopOnline(); bgmStop(); showScreen('titleScreen');
+};
+// peek own traitors (pass-and-play)
+const peekBtn = $('peekBtn');
+peekBtn.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (st) peekSide = st.turn;
+  renderGame();
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev =>
+  peekBtn.addEventListener(ev, () => { peekSide = null; if (st) renderGame(); }));
+
+/* ================= PLAY COUNTER + INIT ================= */
+fetch(SB_URL+'/rest/v1/rpc/app_hit', {
+  method:'POST', headers:sbHeaders(), body: JSON.stringify({ p_app:'space-shogi' })
+}).then(r=>r.json()).then(n=>{
+  if (typeof n==='number') $('playCount').textContent = 'これまで '+n+' 回遊ばれました';
+}).catch(()=>{});
+(function init(){
+  const params = new URLSearchParams(location.search);
+  const room = params.get('room');
+  if (room && /^\d{3}$/.test(room)){
+    $('roomCodeInput').value = room;
+    coverScreen('🌐 オンライン対戦', '部屋 '+room+' に入ります。あなたは⚫黒い星です。', '入る', () => joinRoom(room));
+  }
+})();
+</script>
+</body>
+</html>
