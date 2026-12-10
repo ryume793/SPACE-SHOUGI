@@ -393,8 +393,13 @@ function ssCapture(st, victim, captorSide){
 function ssDoMove(st, piece, x, y){
   const events = [];
   const occ = ssPieceAt(st,x,y);
+  const fromX = piece.x, fromY = piece.y;
+  const dist = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
+  const dirIdx = SS_DIRS.findIndex(d => d[0]===Math.sign(x-fromX) && d[1]===Math.sign(y-fromY));
+  const rel = dirIdx>=0 ? ((dirIdx-piece.facing)%8+8)%8 : -1;
+  const accel = rel>=0 && piece.dev[rel]===2;
   piece.x = x; piece.y = y;
-  events.push({type:'move', pieceId:piece.id, x, y});
+  events.push({type:'move', pieceId:piece.id, x, y, fromX, fromY, dist, accel});
   if (occ && occ.side !== piece.side){
     const ev = ssCapture(st, occ, piece.side);
     events.push(Object.assign({type:'capture'}, ev));
@@ -430,7 +435,7 @@ function ssDoSetting(st, piece, newDev, transfers){
   st.pool += toPool; surplus -= toPool;
   st.stock[side] = surplus;
   piece.dev = newDev.slice();
-  return [{type:'setting', pieceId:piece.id}];
+  return [{type:'setting', pieceId:piece.id, gainedAccel:Math.max(0, newAccel-oldAccel)}];
 }
 function ssDeployKind(piece){
   // returns 'fighter' (barrier) or 'shield' (anywhere)
@@ -480,6 +485,58 @@ if (typeof module !== 'undefined') module.exports = { SS_DIRS, SS_PLANETS, SS_FA
   ssMakePieces, ssValidateSetup, ssRandomSetup, ssMovesFor, ssSettingEligible, ssCheckWin,
   ssCapture, ssDoMove, ssDoRotate, ssDoSetting, ssDeployKind, ssDoDeploy, ssEndTurn, ssClone };
 /*CPU-START*/
+// Everything `atkSide` can capture on its NEXT turn, plus whether it can
+// occupy the defending planet. Accounts for facings, accelerator slide
+// paths, and the commander's two-action captures (rotate+move, move+move)
+// — the old eval only looked at current-facing moves, so the CPU commander
+// would rush the center factory and get captured by the enemy commander
+// rotating/moving twice. Also assumes a factory occupier may gain+equip a
+// movement device from production at end of turn (any empty slot).
+// Returns { captures:Set(pieceId), planet:bool, cells:Set("x,y") } where
+// cells are the destination cells of capturing moves (for cover checks).
+function ssThreats(st, atkSide){
+  const defSide = SS_OTHER[atkSide];
+  const defPlanet = SS_PLANETS[defSide];
+  const captures = new Set(), cells = new Set();
+  let planet = false;
+  const scan = (dests) => {
+    for (const d of dests){
+      if (d.x===defPlanet.x && d.y===defPlanet.y) planet = true;
+      if (d.capture){ captures.add(d.capture); cells.add(d.x+','+d.y); }
+    }
+  };
+  for (const p of st.pieces){
+    if (!p.onBoard || p.shield || p.side!==atkSide) continue;
+    scan(ssMovesFor(st,p));
+    if (p.kind==='commander'){
+      // rotate + move (any facing)
+      for (let f=0;f<8;f++) if (f!==p.facing) scan(ssMovesFor(st,p,f));
+      // move + move (first move must not capture)
+      const ox=p.x, oy=p.y;
+      for (const d1 of ssMovesFor(st,p)){
+        if (d1.capture) continue;
+        p.x=d1.x; p.y=d1.y;
+        scan(ssMovesFor(st,p));
+      }
+      p.x=ox; p.y=oy;
+    }
+    // factory production: occupier may equip a new movement device
+    if (ssFactoryAt(p.x,p.y) && st.pool>0 && ssDevCount(p)<ssMaxDev(p)){
+      for (let rel=0;rel<8;rel++){
+        if (p.dev[rel]) continue;
+        p.dev[rel]=1;
+        scan(ssMovesFor(st,p));
+        if (p.kind==='commander')
+          for (let f=0;f<8;f++) if (f!==p.facing) scan(ssMovesFor(st,p,f));
+        p.dev[rel]=0;
+      }
+    }
+  }
+  return { captures, planet, cells };
+}
+function ssPieceValue(p){
+  return 110 + p.dev.filter(x=>x===1).length*9 + p.dev.filter(x=>x===2).length*30;
+}
 // Heuristic evaluation from `side` perspective.
 function ssEval(st, side){
   if (st.winner) return st.winner===side ? 100000 : -100000;
@@ -495,7 +552,9 @@ function ssEval(st, side){
       if (!p.shield){
         const target = mine ? foePlanet : myPlanet;
         const dist = Math.abs(p.x-target.x)+Math.abs(p.y-target.y);
-        v += (12-dist) * (p.kind==='commander' ? 0.3 : 3.2);
+        // advance pressure grows as the game drags on (anti-stall)
+        const push = 3.2 + Math.min(st.turnCount||0, 80) * 0.09;
+        v += (12-dist) * (p.kind==='commander' ? 0.3 : push);
         if (ssFactoryAt(p.x,p.y)) v += 28;
         v += ssMovesFor(st,p).length * 1.6;
       }
@@ -518,32 +577,30 @@ function ssEval(st, side){
     }
     if (minD <= 3) score += (cmdSide===side?-1:1) * (4-minD) * 55;
   }
-  // immediate threats
-  const threatened = {}; // pieceId -> max capture value against it
-  for (const p of st.pieces){
-    if (!p.onBoard || p.shield) continue;
-    const dests = ssMovesFor(st,p);
-    const atkSide = p.side, defSide = SS_OTHER[atkSide];
-    const defPlanet = SS_PLANETS[defSide];
-    for (const d of dests){
-      if (d.x===defPlanet.x && d.y===defPlanet.y)
-        score += (atkSide===side?1:-1) * (atkSide===side ? 900 : 6000);
-      if (d.capture){
-        const victim = st.pieces.find(q=>q.id===d.capture);
-        if (!victim) continue;
-        if (victim.kind==='commander')
-          score += (atkSide===side?1:-1) * (atkSide===side ? 900 : 6000);
-        else {
-          const v = 110 + victim.dev.filter(x=>x===1).length*9 + victim.dev.filter(x=>x===2).length*30;
-          if (!threatened[victim.id] || threatened[victim.id].v < v)
-            threatened[victim.id] = { v, atkSide };
-        }
-      }
+  // commander escort: friendly fighters near own commander cover it
+  const myCmd = st.pieces.find(p=>p.side===side && p.kind==='commander' && p.onBoard);
+  if (myCmd){
+    for (const p of st.pieces){
+      if (!p.onBoard || p.shield || p.side!==side || p===myCmd) continue;
+      const d = Math.abs(p.x-myCmd.x)+Math.abs(p.y-myCmd.y);
+      if (d<=2) score += 10;
     }
   }
-  for (const id in threatened){
-    const t = threatened[id];
-    score += (t.atkSide===side?1:-1) * t.v * (t.atkSide===side ? 0.35 : 0.65);
+  // immediate next-turn threats (incl. commander double-action captures).
+  // Opponent gets one action, so only the single worst loss counts.
+  for (const atkSide of [side, foe]){
+    const th = ssThreats(st, atkSide);
+    const sign = atkSide===side ? 1 : -1;
+    const mag = atkSide===side ? 900 : 6000;
+    if (th.planet) score += sign*mag;
+    let worstPlain = 0;
+    for (const id of th.captures){
+      const victim = st.pieces.find(q=>q.id===id);
+      if (!victim) continue;
+      if (victim.kind==='commander') score += sign*mag;
+      else worstPlain = Math.max(worstPlain, ssPieceValue(victim));
+    }
+    score += sign * worstPlain * (atkSide===side ? 0.35 : 0.65);
   }
   return score;
 }
@@ -650,40 +707,83 @@ function ssCpuChoose(st, side, level, rng){
   rng = rng || Math.random;
   const acts = ssCpuCandidates(st, side);
   if (!acts.length) return null;
+  const foe = SS_OTHER[side];
+  // Evaluate every candidate with minimum risk management (all levels):
+  // a move that wins immediately is always fine; otherwise moves leaving
+  // the own commander capturable next turn, or the own planet occupiable,
+  // are forbidden whenever any safer move exists. Plain pieces left
+  // capturable are penalized by value (discounted if covered by a friendly
+  // recapture), scaled by difficulty.
+  const plainWeight = level==='easy' ? 0.45 : level==='hard' ? 0.9 : 0.4;
+  const scored = acts.map(act => {
+    const c = ssClone(st);
+    const events = ssApplyCpuAction(c, act);
+    const captured = events.some(e=>e.type==='capture');
+    if (c.winner===side) return { act, score:1e9, safe:true, captured };
+    if (c.winner) return { act, score:-1e9, safe:false, captured };
+    const th = ssThreats(c, foe);
+    const cmd = c.pieces.find(p=>p.side===side && p.kind==='commander' && p.onBoard);
+    const cmdThreatened = !!(cmd && th.captures.has(cmd.id));
+    const safe = !cmdThreatened && !th.planet;
+    // worst plain-piece loss next turn (opponent captures at most one)
+    let plainLoss = 0;
+    if (!cmdThreatened && !th.planet){
+      const cover = ssThreats(c, side).cells;
+      for (const id of th.captures){
+        const victim = c.pieces.find(q=>q.id===id);
+        if (!victim || victim.kind==='commander') continue;
+        let v = ssPieceValue(victim);
+        if (cover.has(victim.x+','+victim.y)) v *= 0.45; // trade, not free
+        plainLoss = Math.max(plainLoss, v);
+      }
+    }
+    let s = ssEval(c, side) - plainLoss*plainWeight;
+    if (level==='hard'){
+      // extra caution: commander near enemy fighters / far from escort
+      if (cmd){
+        let minD = 99, escorts = 0;
+        for (const p of c.pieces){
+          if (!p.onBoard || p.shield) continue;
+          const d = Math.abs(p.x-cmd.x)+Math.abs(p.y-cmd.y);
+          if (p.side===foe) minD = Math.min(minD, d);
+          else if (p!==cmd && d<=2) escorts++;
+        }
+        if (minD<=2) s -= (3-minD)*70;
+        if (escorts===0 && minD<=4) s -= 45;
+        // don't camp the center factory with the commander while enemies lurk
+        if (cmd.x===3 && cmd.y===3 && minD<=4) s -= 120;
+      }
+    }
+    return { act, score:s, safe, captured, plainLoss };
+  });
+  const safeActs = scored.filter(x=>x.safe);
+  const pool = safeActs.length ? safeActs : scored;
   if (level==='easy'){
-    const caps = acts.filter(a=>a.kind==='move' && ssPieceAt(st,a.x,a.y));
-    if (caps.length && rng()<0.7) return caps[Math.floor(rng()*caps.length)];
-    return acts[Math.floor(rng()*acts.length)];
+    const caps = pool.filter(x=>x.captured);
+    if (caps.length && rng()<0.7) return caps[Math.floor(rng()*caps.length)].act;
+    // mostly random with a slight drift toward progress (avoids endless
+    // wandering), and avoid handing over a piece for free when possible
+    const noLoss = pool.filter(x=>!x.plainLoss);
+    const pickFrom = (noLoss.length && rng()<0.75) ? noLoss : pool;
+    let bestE = null, bestES = -Infinity;
+    for (const x of pickFrom){
+      const s = x.score*0.03 + rng()*40;
+      if (s > bestES){ bestES = s; bestE = x.act; }
+    }
+    return bestE;
   }
   let best = null, bestScore = -Infinity;
-  const foe = SS_OTHER[side];
-  for (const act of acts){
-    const c = ssClone(st);
-    ssApplyCpuAction(c, act);
-    let s = ssEval(c, side);
-    if (level==='hard' && !c.winner){
-      // opponent best capture reply penalty
-      let worst = 0;
-      for (const p of c.pieces.filter(q=>q.onBoard && q.side===foe && !q.shield)){
-        for (const d of ssMovesFor(c,p)){
-          if (!d.capture) continue;
-          const victim = c.pieces.find(q=>q.id===d.capture);
-          const gain = victim.kind==='commander' ? 500 : 110;
-          if (gain>worst) worst = gain;
-        }
-        const myPlanet = SS_PLANETS[side];
-        if (ssMovesFor(c,p).some(d=>d.x===myPlanet.x&&d.y===myPlanet.y)) worst = Math.max(worst,500);
-      }
-      s -= worst*0.85;
-    }
-    s += rng()*3; // tie-break jitter
-    if (s > bestScore){ bestScore = s; best = act; }
+  // jitter grows in long games to break repetition loops
+  const jitter = 3 + Math.max(0, (st.turnCount||0)-40) * 0.6;
+  for (const x of pool){
+    const s = x.score + rng()*jitter;
+    if (s > bestScore){ bestScore = s; best = x.act; }
   }
   return best;
 }
 /*CPU-END*/
 if (typeof module !== 'undefined') module.exports = Object.assign(module.exports||{},
-  { ssEval, ssCpuCandidates, ssApplyCpuAction, ssCpuChoose });
+  { ssEval, ssCpuCandidates, ssApplyCpuAction, ssCpuChoose, ssThreats });
 /* ================= AUDIO ================= */
 let audioCtx = null, soundOn = true, bgmTimer = null, bgmStep = 0;
 function ac(){
@@ -727,8 +827,86 @@ const SE = {
   produce(){ [880,1174,1568].forEach((f,i)=>tone(f,f,0.22,'triangle',0.11,i*0.1)); },
   deploy(){ tone(440, 880, 0.25, 'triangle', 0.1); },
   select(){ tone(700, 700, 0.06, 'sine', 0.05); },
-  win(){ [523,659,784,1046,784,1046].forEach((f,i)=>tone(f,f,0.34,'triangle',0.14,i*0.16)); },
-  lose(){ [392,370,349,311].forEach((f,i)=>tone(f,f*0.98,0.4,'triangle',0.12,i*0.22)); },
+  // Accelerator equipped: metallic "ジャキーーーンン！！" shing with ring-out
+  accelEquip(){
+    if (!soundOn) return;
+    try {
+      const c = ac(), t = c.currentTime;
+      // sharp metallic scrape sweeping up
+      const o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1300, t);
+      o.frequency.exponentialRampToValueAtTime(4800, t+0.16);
+      bp.type = 'bandpass'; bp.Q.value = 9;
+      bp.frequency.setValueAtTime(2200, t);
+      bp.frequency.exponentialRampToValueAtTime(6800, t+0.16);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.16, t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.34);
+      o.connect(bp).connect(g).connect(c.destination);
+      o.start(t); o.stop(t+0.4);
+      noiseHit(0.07, 0.10, 0, 6500, 'bandpass');
+      // inharmonic bell partials ringing out
+      [[2637,0.10,1.05],[5230,0.075,0.9],[7410,0.055,0.75],[9870,0.04,0.6],[12440,0.026,0.45]]
+        .forEach(([f,v,d])=>tone(f, f*0.999, d, 'sine', v, 0.05));
+      tone(1318, 1318, 0.5, 'triangle', 0.06, 0.05);
+    } catch(e){}
+  },
+  // Accelerator slide move: dramatic "ドヒューン！" doppler whoosh, longer with distance
+  accelMove(dist){
+    if (!soundOn) return;
+    try {
+      const c = ac(), t = c.currentTime;
+      const dur = Math.min(1.15, 0.45 + 0.13*(dist||1));
+      // noise whoosh through a sweeping bandpass
+      const len = Math.floor(c.sampleRate*dur);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+      const src = c.createBufferSource(); src.buffer = buf;
+      const bp = c.createBiquadFilter(); bp.type='bandpass'; bp.Q.value = 2.2;
+      bp.frequency.setValueAtTime(320, t);
+      bp.frequency.exponentialRampToValueAtTime(3400, t+dur*0.42);
+      bp.frequency.exponentialRampToValueAtTime(420, t+dur);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.30, t+dur*0.42);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      src.connect(bp).connect(g).connect(c.destination);
+      src.start(t); src.stop(t+dur+0.05);
+      // engine pitch sweep underneath
+      const o = c.createOscillator(), og = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(170, t);
+      o.frequency.exponentialRampToValueAtTime(1250, t+dur*0.42);
+      o.frequency.exponentialRampToValueAtTime(220, t+dur);
+      const lp = c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 1800;
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(0.07, t+dur*0.42);
+      og.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      o.connect(lp).connect(og).connect(c.destination);
+      o.start(t); o.stop(t+dur+0.05);
+    } catch(e){}
+  },
+  // Victory fanfare: original brass fanfare with timpani (~2.4s)
+  win(){
+    if (!soundOn) return;
+    [392,523,659,784].forEach((f,i)=>{ brass([f], 0.30, 0.11, i*0.17); });
+    noiseHit(0.10, 0.14, 0, 1900, 'bandpass');
+    noiseHit(0.10, 0.14, 0.34, 1900, 'bandpass');
+    tone(98, 65, 0.5, 'sine', 0.24, 0);
+    tone(98, 65, 0.5, 'sine', 0.24, 0.34);
+    brass([523,659,784,1047], 1.05, 0.10, 0.68);
+    tone(131, 87, 0.8, 'sine', 0.26, 0.68);
+    noiseHit(0.16, 0.18, 0.68, 1900, 'bandpass');
+    brass([784,1047,1319], 0.85, 0.085, 1.55);
+    [1568,2093].forEach(f=>tone(f,f,0.7,'triangle',0.05,1.55));
+  },
+  lose(){
+    [392,370,349,311].forEach((f,i)=>brass([f], 0.46, 0.075, i*0.26));
+    brass([196], 0.9, 0.08, 1.1);
+    tone(98, 65, 0.9, 'sine', 0.16, 1.1);
+  },
 };
 // Original orchestral-style loop: D minor heroic progression (not any existing theme)
 const BGM_CHORDS = [
@@ -1138,9 +1316,12 @@ function describeEvents(events, side){
       SE.capture();
     }
     if (e.type==='deploy') log((side==='red'?'🔴':'⚫')+' '+(e.shield?'盾を配置':'機体を配置'));
-    if (e.type==='setting') log((side==='red'?'🔴':'⚫')+' セッティング');
+    if (e.type==='setting'){
+      log((side==='red'?'🔴':'⚫')+' セッティング'+(e.gainedAccel?'（加速装置を装備！）':''));
+      if (e.gainedAccel) SE.accelEquip();
+    }
     if (e.type==='rotate') SE.rotate();
-    if (e.type==='move') SE.move();
+    if (e.type==='move'){ if (e.accel) SE.accelMove(e.dist); else SE.move(); }
     if (e.type==='deploy') SE.deploy();
   }
 }
