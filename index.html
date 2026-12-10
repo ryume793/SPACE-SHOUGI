@@ -37,7 +37,12 @@
     border:2px solid #4d6bff; background:#0d1330; color:#fff; letter-spacing:6px; }
   /* board */
   #boardWrap { position:relative; }
-  #board { display:grid; grid-template-columns:repeat(7,1fr); gap:2px;
+  #board { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; position:relative; }
+  #setupBoard { position:relative; }
+  .barrierOverlay { position:absolute; inset:0; z-index:1; pointer-events:none; }
+  .barrierOverlay svg { width:100%; height:100%; display:block; overflow:visible; }
+  @keyframes barrierFlow { to { stroke-dashoffset:-28; } }
+  .barrierLine { animation:barrierFlow 1.1s linear infinite; }
     background:rgba(10,16,44,.85); border:2px solid #33448f; border-radius:12px; padding:4px; }
   .cell { aspect-ratio:1; position:relative; border-radius:6px; background:rgba(255,255,255,.045);
     display:flex; align-items:center; justify-content:center; }
@@ -99,7 +104,10 @@
   #diceBox { font-size:84px; }
   #crawlWrap { position:fixed; inset:0; z-index:70; background:#000; overflow:hidden;
     perspective:340px; -webkit-perspective:340px; }
-  #crawlStage { position:absolute; inset:0; transform:rotateX(56deg);
+  #battleCv { position:absolute; inset:0; width:100%; height:100%; }
+  #crawlDim { position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse 72% 62% at 50% 58%, rgba(0,0,10,.62), rgba(0,0,10,.12) 78%); }
+  #crawlStage { position:absolute; inset:0; z-index:2; transform:rotateX(56deg);
     -webkit-transform:rotateX(56deg); transform-origin:50% 100%;
     -webkit-transform-origin:50% 100%;
     -webkit-mask-image:linear-gradient(to top, #000 62%, transparent 97%);
@@ -118,7 +126,7 @@
     88% { opacity:1; }
     100% { -webkit-transform:translateY(calc(-100% - 115vh)); opacity:0; }
   }
-  #crawlHint { position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#8899cc; font-size:13px; }
+  #crawlHint { position:absolute; z-index:3; bottom:16px; left:0; right:0; text-align:center; color:#8899cc; font-size:13px; }
   .tutStep { font-size:16px; line-height:1.8; max-width:440px; min-height:150px; }
   .tutIcon { font-size:52px; margin:8px 0; min-height:76px; display:flex; align-items:center; justify-content:center; }
   .tutIcon svg { height:76px; width:auto; }
@@ -214,6 +222,8 @@
 
 <!-- OPENING CRAWL -->
 <div id="crawlWrap" class="hidden">
+  <canvas id="battleCv"></canvas>
+  <div id="crawlDim"></div>
   <div id="crawlStage"><div id="crawl"></div></div>
   <div id="crawlHint">タップでスキップ</div>
 </div>
@@ -993,6 +1003,15 @@ function bgmStop(){ if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; } }
   function draw(){
     cv.width = innerWidth; cv.height = innerHeight;
     ctx.fillStyle = '#05070f'; ctx.fillRect(0,0,cv.width,cv.height);
+    // galactic nebula washes
+    const neb = [[.18,.16,.55,'rgba(88,60,200,'],[.85,.30,.5,'rgba(200,60,90,'],
+                 [.65,.85,.6,'rgba(30,90,200,'],[.10,.78,.45,'rgba(20,160,170,']];
+    for (const [nx,ny,nr,col] of neb){
+      const R = Math.max(cv.width,cv.height)*nr;
+      const g = ctx.createRadialGradient(cv.width*nx,cv.height*ny,0,cv.width*nx,cv.height*ny,R);
+      g.addColorStop(0,col+'0.20)'); g.addColorStop(0.55,col+'0.07)'); g.addColorStop(1,col+'0)');
+      ctx.fillStyle = g; ctx.fillRect(0,0,cv.width,cv.height);
+    }
     for (let i=0;i<220;i++){
       const x = Math.random()*cv.width, y = Math.random()*cv.height;
       const r = Math.random()*1.4+0.3;
@@ -1262,6 +1281,21 @@ function renderBoardInto(el, state, opts){
     const p = state ? ssPieceAt(state,x,y) : null;
     h += '<div class="'+cls+'" data-x="'+x+'" data-y="'+y+'">'+inner+(p?pieceHTML(p):'')+'</div>';
   }
+  // Glowing green energy barrier lines along both barrier-zone boundaries
+  // (straight diagonals like the physical board). Red planet (6,0): cells with
+  // Manhattan distance 3 run (3,0)-(6,3); black planet (0,6): (0,3)-(3,6).
+  h += '<div class="barrierOverlay"><svg viewBox="0 0 700 700" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><filter id="barrierGlow" x="-20%" y="-20%" width="140%" height="140%">' +
+    '<feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+    '</filter></defs>' +
+    '<g filter="url(#barrierGlow)" fill="none" stroke-linecap="round">' +
+    '<line x1="298" y1="-6" x2="706" y2="402" stroke="rgba(46,255,140,.30)" stroke-width="15"/>' +
+    '<line x1="-6" y1="298" x2="402" y2="706" stroke="rgba(46,255,140,.30)" stroke-width="15"/>' +
+    '<line class="barrierLine" x1="298" y1="-6" x2="706" y2="402" stroke="#2eff8c" stroke-width="4.5" stroke-dasharray="17 11"/>' +
+    '<line class="barrierLine" x1="-6" y1="298" x2="402" y2="706" stroke="#2eff8c" stroke-width="4.5" stroke-dasharray="17 11"/>' +
+    '<line x1="298" y1="-6" x2="706" y2="402" stroke="rgba(235,255,244,.95)" stroke-width="1.6"/>' +
+    '<line x1="-6" y1="298" x2="402" y2="706" stroke="rgba(235,255,244,.95)" stroke-width="1.6"/>' +
+    '</g></svg></div>';
   el.innerHTML = h;
   el.querySelectorAll('.cell').forEach(cell => {
     cell.onclick = () => { if (opts.onCell) opts.onCell(+cell.dataset.x, +cell.dataset.y); };
@@ -1300,6 +1334,13 @@ function renderHand(){
   });
 }
 function setMsg(t){ $('gameMsg').textContent = t; }
+function cancelSelection(){
+  // Deselect without consuming the turn (not during commander 2nd action).
+  if (cmdFirstDone) return;
+  clearSelection();
+  renderGame();
+  setMsg('機体を選んでください');
+}
 function clearSelection(){
   selectedId = null; highlights = []; settingDraft = null; deployPieceId = null;
   previewFacing = null; rotatePreview = null;
@@ -1459,7 +1500,14 @@ function onGameCell(x, y){
   if (hl && uiPhase==='deployTarget'){ doDeployAt(x,y); return; }
   if (hl && selectedId!==null){ doHumanMove(x,y); return; }
   const p = ssPieceAt(st,x,y);
+  if (p && p.id===selectedId && !cmdFirstDone && uiPhase!=='deployTarget'){
+    cancelSelection(); return;
+  }
   if (p && p.side===st.turn && !p.shield && canControl(p.side)){
+    if (cmdFirstDone && p.id!==selectedId){
+      setMsg('指揮官の2回目の行動です。移動するか「手番を終える」を押してください');
+      return;
+    }
     selectPiece(p);
   } else {
     clearSelection(); renderGame();
@@ -1485,8 +1533,12 @@ function renderActionButtons(p){
   if (cmdFirstDone)
     h += '<button class="btn small gold" id="endActionBtn">手番を終える</button>';
   h += '</div>';
+  if (!cmdFirstDone)
+    h += '<button class="btn small" id="selectCancelBtn">✕ キャンセル（選択をやめる）</button>';
   area.innerHTML = h;
   $('rotateBtn').onclick = () => renderRotatePad(p);
+  const cb = $('selectCancelBtn');
+  if (cb) cb.onclick = () => { SE.select(); cancelSelection(); };
   const sb = $('settingBtn');
   if (sb) sb.onclick = () => startSetting(p);
   const eb = $('endActionBtn');
@@ -1605,7 +1657,7 @@ function renderSettingEditor(p){
     h += '<button class="btn small" data-transfer="'+q.id+'">隣の味方から⬢を1つ受け取る</button>';
   });
   h += '<div class="row"><button class="btn small gold" id="settingOkBtn" '+(acc.ok?'':'disabled')+'>確定（1手使う）</button>'+
-       '<button class="btn small" id="settingCancelBtn">やめる</button></div>';
+       '<button class="btn small" id="settingCancelBtn">✕ キャンセル</button></div>';
   area.innerHTML = h;
   area.querySelectorAll('[data-slot]').forEach(el=>{
     el.onclick = () => {
@@ -1649,7 +1701,7 @@ function startDeploy(pieceId){
       if (!ssPieceAt(st,x,y)) highlights.push({x,y});
     setMsg('盾の配置先（どこでも）をタップ');
   }
-  $('actionArea').innerHTML = '<button class="btn small" id="deployCancelBtn">やめる</button>';
+  $('actionArea').innerHTML = '<button class="btn small" id="deployCancelBtn">✕ キャンセル（配置をやめる）</button>';
   $('deployCancelBtn').onclick = () => { clearSelection(); renderGame(); setMsg('機体を選んでください'); };
   renderGame();
 }
@@ -1663,10 +1715,14 @@ function doDeployAt(x, y){
     const deployFacing = st.turn==='red' ? 5 : 1;
     let h = '<div class="msg">移動装置⬢を付ける向きを選んでください（マスの位置＝盤面の方向）</div>';
     h += slotPanelHTML(st.turn, p.kind, deployFacing, new Array(8).fill(0), 'data-dslot', { showTraitor:p.kind==='traitor' });
+    h += '<div class="row"><button class="btn small" id="deploySlotBackBtn">↩ 配置先を選び直す</button>'+
+         '<button class="btn small" id="deploySlotCancelBtn">✕ キャンセル</button></div>';
     area.innerHTML = h;
     area.querySelectorAll('[data-dslot]').forEach(el=>{
       el.onclick = () => finishDeploy(p, x, y, +el.dataset.dslot);
     });
+    $('deploySlotBackBtn').onclick = () => startDeploy(p.id);
+    $('deploySlotCancelBtn').onclick = () => { clearSelection(); renderGame(); setMsg('機体を選んでください'); };
     renderGame();
     return;
   }
@@ -2021,7 +2077,7 @@ function buildManual(){
 
   '<h3>盤と機体</h3>' +
   '<p>盤は7×7マス。対角の隅に赤い星と黒い星、その対角線上に宇宙コロニーが3つあります。' +
-  '惑星から3マス以内の三角形のエリアが<b>バリヤ</b>で、初期配置はこの中に行います。</p>' +
+  '惑星から3マス以内の三角形のエリアが<b>バリヤ</b>（緑色のバリヤラインの内側）で、初期配置はこの中に行います。</p>' +
   '<p>各軍の機体は宇宙戦闘機SIKAKUが6機。うち1機が<b class="gold">指揮官</b>、' +
   '2機が<b class="purple">反逆者</b>、残り3機が通常機です。機体のとがった鼻先が「向き」です。</p>' +
   '<div class="manFig">' +
@@ -2164,8 +2220,179 @@ const STORY = '21XX年。地球環境の悪化により、人類は地球によ�
   '2つの星の間には、宇宙戦闘機「SIKAKU」の生産工場が3つ存在する。SIKAKUのパワーアップに必要なエネルギーは、この工場の位置でしか生まれない。\n\n' +
   '工場を制する者が、戦争を制する。\n\n' +
   '指揮官よ、機体に装置を装備し、反逆者の影に注意しながら、敵の惑星を目指せ――';
+
+/* ================= OPENING BATTLE SCENE =================
+   Galactic nebula + red/black fighters dogfighting behind the story crawl. */
+let battleRAF = null, battleState = null;
+function drawBattleFighter(ctx, f){
+  const s = f.size;
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.rotate(f.heading + Math.PI/2); // fighter art points up
+  const hull = f.side==='red' ? '#d63a1e' : '#2a3860';
+  const dark = f.side==='red' ? '#6e1408' : '#0a0f22';
+  const accent = f.side==='red' ? '#ffb02e' : '#39d5ff';
+  // engine flame
+  const fl = 0.7 + Math.random()*0.6;
+  ctx.fillStyle = 'rgba(255,217,77,.9)';
+  ctx.beginPath(); ctx.moveTo(-s*0.16,s*0.42); ctx.lineTo(s*0.16,s*0.42);
+  ctx.lineTo(0,s*(0.42+0.34*fl)); ctx.closePath(); ctx.fill();
+  // wings
+  ctx.fillStyle = dark;
+  ctx.beginPath(); ctx.moveTo(-s*0.24,s*0.02); ctx.lineTo(-s*0.52,s*0.44);
+  ctx.lineTo(-s*0.24,s*0.44); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(s*0.24,s*0.02); ctx.lineTo(s*0.52,s*0.44);
+  ctx.lineTo(s*0.24,s*0.44); ctx.closePath(); ctx.fill();
+  // square hull + nose
+  ctx.fillStyle = hull;
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1,s*0.035);
+  ctx.beginPath();
+  ctx.moveTo(0,-s*0.56); ctx.lineTo(s*0.27,-s*0.18); ctx.lineTo(s*0.27,s*0.44);
+  ctx.lineTo(-s*0.27,s*0.44); ctx.lineTo(-s*0.27,-s*0.18); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  // canopy
+  ctx.fillStyle = '#9fe3ff';
+  ctx.beginPath(); ctx.ellipse(0,-s*0.08,s*0.11,s*0.17,0,0,7); ctx.fill();
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.arc(-s*0.48,s*0.40,s*0.045,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc(s*0.48,s*0.40,s*0.045,0,7); ctx.fill();
+  ctx.restore();
+}
+function startBattleScene(){
+  stopBattleScene();
+  const cv = $('battleCv'), ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  let W = 0, H = 0;
+  const resize = () => {
+    W = innerWidth; H = innerHeight;
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  resize();
+  const stars = Array.from({length:170}, () => ({
+    x:Math.random(), y:Math.random(), r:Math.random()*1.5+0.3,
+    tw:Math.random()*6.28, sp:0.4+Math.random()*1.4 }));
+  const spawn = side => {
+    const fromLeft = Math.random()<0.5;
+    return { side,
+      x: fromLeft ? -50 : W+50, y: H*(0.08+Math.random()*0.8),
+      vx: (fromLeft?1:-1)*(1.1+Math.random()*1.9),
+      baseY: 0, amp: 24+Math.random()*70, freq: 0.5+Math.random()*0.9,
+      phase: Math.random()*6.28, size: 26+Math.random()*30,
+      heading: 0, fireIn: 30+Math.random()*130 };
+  };
+  const fighters = [];
+  for (let i=0;i<9;i++){
+    const f = spawn(i%2 ? 'black' : 'red');
+    f.x = Math.random()*W; f.baseY = f.y;
+    fighters.push(f);
+  }
+  const lasers = [], booms = [];
+  let t = 0;
+  battleState = { resize };
+  addEventListener('resize', resize);
+  const frame = () => {
+    t += 1/60;
+    // deep space + nebula
+    ctx.fillStyle = '#02030c'; ctx.fillRect(0,0,W,H);
+    const neb = [[.16,.14,.62,'rgba(96,64,220,'],[.88,.24,.55,'rgba(220,64,96,'],
+                 [.72,.88,.66,'rgba(36,96,220,'],[.08,.82,.5,'rgba(24,170,180,'],
+                 [.5,.45,.7,'rgba(70,40,160,']];
+    for (const [nx,ny,nr,col] of neb){
+      const R = Math.max(W,H)*nr;
+      const g = ctx.createRadialGradient(W*nx,H*ny,0,W*nx,H*ny,R);
+      g.addColorStop(0,col+'0.30)'); g.addColorStop(0.55,col+'0.10)'); g.addColorStop(1,col+'0)');
+      ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    }
+    // distant planets
+    const planet = (px,py,pr,c1,c2) => {
+      const g = ctx.createRadialGradient(px-pr*0.35,py-pr*0.35,pr*0.1,px,py,pr);
+      g.addColorStop(0,c1); g.addColorStop(1,c2);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px,py,pr,0,7); ctx.fill();
+    };
+    planet(W*0.90,H*0.13,Math.min(W,H)*0.085,'#ff9a6a','#5e0f08');
+    planet(W*0.08,H*0.88,Math.min(W,H)*0.065,'#8fa8d8','#04060f');
+    // stars
+    for (const st2 of stars){
+      const a = 0.35+0.65*Math.abs(Math.sin(t*st2.sp+st2.tw));
+      ctx.fillStyle = 'rgba(255,255,255,'+a.toFixed(2)+')';
+      ctx.beginPath(); ctx.arc(st2.x*W, st2.y*H, st2.r, 0, 7); ctx.fill();
+    }
+    // fighters on curved paths
+    for (const f of fighters){
+      const prevX = f.x, prevY = f.y;
+      f.x += f.vx;
+      f.y = f.baseY + Math.sin(t*f.freq*2 + f.phase)*f.amp;
+      f.heading = Math.atan2(f.y-prevY, f.x-prevX);
+      if (f.x < -80 || f.x > W+80){
+        const nf = spawn(f.side); nf.baseY = nf.y;
+        Object.assign(f, nf);
+      }
+      // fire at a random enemy fighter
+      if (--f.fireIn <= 0){
+        f.fireIn = 45 + Math.random()*150;
+        const foes = fighters.filter(q=>q.side!==f.side);
+        const target = foes[Math.floor(Math.random()*foes.length)];
+        if (target){
+          const lead = 0.12;
+          lasers.push({ x:f.x, y:f.y,
+            tx:target.x+target.vx*lead*22+(Math.random()-0.5)*46,
+            ty:target.y+(Math.random()-0.5)*46,
+            life:0, max:13+Math.random()*7,
+            col: f.side==='red' ? '#ff5a4d' : '#4dd8ff' });
+          if (Math.random()<0.30)
+            booms.push({ x:target.x+(Math.random()-0.5)*30, y:target.y+(Math.random()-0.5)*30,
+                         life:0, max:26+Math.random()*16, r:8+Math.random()*16 });
+        }
+      }
+    }
+    // lasers (glowing bolts travelling to target)
+    for (let i=lasers.length-1;i>=0;i--){
+      const L = lasers[i]; L.life++;
+      const k = L.life/L.max;
+      if (k>=1){ lasers.splice(i,1); continue; }
+      const hx = L.x+(L.tx-L.x)*k, hy = L.y+(L.ty-L.y)*k;
+      const bx = L.x+(L.tx-L.x)*Math.max(0,k-0.16), by = L.y+(L.ty-L.y)*Math.max(0,k-0.16);
+      ctx.strokeStyle = L.col; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+      ctx.shadowColor = L.col; ctx.shadowBlur = 9;
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    for (const f of fighters) drawBattleFighter(ctx, f);
+    // explosions
+    for (let i=booms.length-1;i>=0;i--){
+      const b = booms[i]; b.life++;
+      const k = b.life/b.max;
+      if (k>=1){ booms.splice(i,1); continue; }
+      const r = b.r*(0.35+k*1.25), a = 1-k;
+      const g = ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,r);
+      g.addColorStop(0,'rgba(255,246,200,'+(0.95*a)+')');
+      g.addColorStop(0.4,'rgba(255,150,50,'+(0.8*a)+')');
+      g.addColorStop(1,'rgba(220,40,20,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x,b.y,r,0,7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,190,90,'+(0.65*a)+')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(b.x,b.y,r*0.92,0,7); ctx.stroke();
+      for (let j=0;j<7;j++){
+        const ang = j/7*6.283 + b.r;
+        ctx.fillStyle = 'rgba(255,220,140,'+a+')';
+        ctx.beginPath();
+        ctx.arc(b.x+Math.cos(ang)*r*1.05, b.y+Math.sin(ang)*r*1.05, 1.8, 0, 7); ctx.fill();
+      }
+    }
+    battleRAF = requestAnimationFrame(frame);
+  };
+  battleRAF = requestAnimationFrame(frame);
+}
+function stopBattleScene(){
+  if (battleRAF){ cancelAnimationFrame(battleRAF); battleRAF = null; }
+  if (battleState){ removeEventListener('resize', battleState.resize); battleState = null; }
+}
+
 let crawlTimer = null;
 function hideCrawl(){
+  stopBattleScene();
   const wrap = $('crawlWrap'), crawl = $('crawl');
   wrap.classList.add('hidden');
   crawl.classList.remove('run');
@@ -2180,6 +2407,7 @@ $('openingBtn').onclick = () => {
   // Show first, then restart the CSS animation on the next frames.
   // (Resetting the animation while display:none left it frozen on iOS Safari.)
   wrap.classList.remove('hidden');
+  startBattleScene();
   crawl.classList.remove('run');
   void crawl.offsetWidth; // flush styles so removing .run takes effect
   requestAnimationFrame(() => requestAnimationFrame(() => crawl.classList.add('run')));
