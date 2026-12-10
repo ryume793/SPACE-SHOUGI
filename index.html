@@ -37,13 +37,14 @@
     border:2px solid #4d6bff; background:#0d1330; color:#fff; letter-spacing:6px; }
   /* board */
   #boardWrap { position:relative; }
-  #board { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; position:relative; }
-  #setupBoard { position:relative; }
-  .barrierOverlay { position:absolute; inset:0; z-index:1; pointer-events:none; }
+  #board, #setupBoard { display:grid; grid-template-columns:repeat(7,1fr);
+    grid-template-rows:repeat(7,1fr); gap:2px; position:relative;
+    width:100%; aspect-ratio:1;
+    background:rgba(10,16,44,.85); border:2px solid #33448f; border-radius:12px; padding:4px; }
+  .barrierOverlay { position:absolute; inset:4px; z-index:1; pointer-events:none; }
   .barrierOverlay svg { width:100%; height:100%; display:block; overflow:visible; }
   @keyframes barrierFlow { to { stroke-dashoffset:-28; } }
   .barrierLine { animation:barrierFlow 1.1s linear infinite; }
-    background:rgba(10,16,44,.85); border:2px solid #33448f; border-radius:12px; padding:4px; }
   .cell { aspect-ratio:1; position:relative; border-radius:6px; background:rgba(255,255,255,.045);
     display:flex; align-items:center; justify-content:center; }
   .cell.barrier-red { background:rgba(255,70,70,.13); }
