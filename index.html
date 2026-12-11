@@ -1180,6 +1180,9 @@ let logLines = [];
 function showScreen(name){
   ['titleScreen','setupScreen','gameScreen'].forEach(id => $(id).classList.add('hidden'));
   $(name).classList.remove('hidden');
+  // Title shown = intent: warm up the opening movie in the background so
+  // pressing オープニング starts smoothly (no stutter at the start).
+  if (name==='titleScreen'){ try { scheduleOpeningPreload(); } catch(e){} }
 }
 function log(msg){
   logLines.unshift(msg);
@@ -2207,11 +2210,11 @@ function buildManual(){
   '<p>21XX年。地球環境の悪化により、人類は地球によく似た2つの星が存在する銀河へと移住した。' +
   '<b class="red">赤い星</b>と<b class="blue">黒い星</b>は不足する資源を分かち合い、共に栄えてきたが、' +
   'ある事件を発端に資源をめぐる戦争が始まり、戦いは長期にわたっていた。</p>' +
-  '<p>2つの星の間には、宇宙戦闘機「SIKAKU」の生産工場（宇宙コロニー）が3つ存在する。' +
-  'SIKAKUのパワーアップに必要なエネルギーはこの工場の位置でしか生まれないため、' +
-  '工場を制する者が戦争を制する。</p>' +
-  '<p>両軍はコロニーへと近づいていくが、コロニーを傷つけるわけにはいかない。' +
-  '敵機に肉薄してショートレンジ砲で攻撃するしかないため、' +
+  '<p>2つの星の間には、戦局を決める貴重な宇宙コロニー（生産工場）が3つ存在する。' +
+  '宇宙戦闘機「SIKAKU」のパワーアップに必要なエネルギーはこのコロニーの位置でしか生まれないため、' +
+  'コロニーを制する者が戦争を制する。</p>' +
+  '<p>コロニーを傷つけるわけにはいかない。だからこそ闘いは、四角い高機動宇宙戦闘機SIKAKUによる、' +
+  'ショートレンジ攻撃に特化したものとなった。敵機に肉薄し、至近距離で仕留めるしかないため、' +
   '機体の動きを決める<b>移動装置</b>が何より重要になる。</p>' +
   '<div class="manFig">' +
     manFig(planetSVG('red'), '赤い星（基地）') +
@@ -2367,10 +2370,10 @@ $('tutCloseBtn').onclick = () => $('tutorialOverlay').classList.add('hidden');
 const STORY = '21XX年。地球環境の悪化により、人類は地球によく似た2つの星が存在する銀河へと移住した。\n\n' +
   '赤い星と黒い星は、不足する資源を分かち合い、共に栄えてきた。\n\n' +
   'しかしある事件を発端に、2つの惑星の間で資源をめぐる戦争が始まり、戦いは長期にわたっていた。\n\n' +
-  '2つの星の間には、宇宙戦闘機「SIKAKU」の生産工場が3つ存在する。SIKAKUのパワーアップに必要なエネルギーは、この工場の位置でしか生まれない。\n\n' +
-  '両軍は工場（コロニー）へと近づいていく。だがコロニーを傷つけるわけにはいかない。敵機に肉薄し、ショートレンジ砲で仕留めるしかないのだ。\n\n' +
+  '2つの星の間には、戦局を決める貴重な宇宙コロニー（生産工場）が3つ存在する。宇宙戦闘機「SIKAKU」のパワーアップに必要なエネルギーは、このコロニーの位置でしか生まれない。\n\n' +
+  'コロニーを傷つけるわけにはいかない。だからこそ闘いは、四角い高機動宇宙戦闘機SIKAKUによる、ショートレンジ攻撃に特化したものとなった。敵機に肉薄し、至近距離で仕留めるしかないのだ。\n\n' +
   'だからこそ、機体の動きを決める移動装置が何より重要になる。\n\n' +
-  '工場を制する者が、戦争を制する。\n\n' +
+  'コロニーを制する者が、戦争を制する。\n\n' +
   '指揮官よ、機体に装置を装備し、反逆者の影に注意しながら、敵の惑星を目指せ――';
 
 /* ================= OPENING FALLBACK SCENE =================
@@ -2544,18 +2547,43 @@ function stopBattleScene(){
 }
 
 let crawlTimer = null;
+let crawlStartTimer = null; // poster-only fallback if the movie is slow
+let crawlStarted = false;
 let openingToken = 0; // invalidates stale video callbacks after skip/replay
 let openingPosterOk = true; // gold-star poster shown while the movie loads
 { const pi = $('openingPoster');
   pi.onerror = () => { openingPosterOk = false; pi.classList.add('off'); };
   if (pi.complete && !pi.naturalWidth) openingPosterOk = false;
 }
+/* Preload the opening movie in the background once the title screen is
+   shown (idle time, ~1s), so pressing オープニング plays without the
+   stutter of a cold download/decode. Nothing downloads before the title
+   screen, and not while the page is hidden. */
+let openingPreloadScheduled = false;
+function scheduleOpeningPreload(){
+  const v = $('openingVideo');
+  if (!v || v.getAttribute('src') || openingPreloadScheduled) return;
+  openingPreloadScheduled = true;
+  const go = () => {
+    openingPreloadScheduled = false;
+    if (document.hidden) return; // retry on next title-screen show
+    if (!$('crawlWrap').classList.contains('hidden')) return;
+    if (v.getAttribute('src')) return;
+    v.preload = 'auto';
+    v.src = 'opening.mp4';
+    try { v.load(); } catch(e){}
+  };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout:2500 });
+  else setTimeout(go, 1000);
+}
 function stopOpeningVideo(){
   const v = $('openingVideo');
-  v.onplaying = v.onwaiting = v.onstalled = v.onerror = v.onended = null;
+  v.onplaying = v.oncanplay = v.onwaiting = v.onstalled = v.onerror = v.onended = null;
   try { v.pause(); } catch(e){}
   v.classList.remove('on');
-  if (v.getAttribute('src')){ v.removeAttribute('src'); v.load(); } // free the decoder/buffer
+  // Keep src/buffer (rewound) so a replay starts smoothly too; the movie
+  // is muted with no audio track, so nothing lingers on the lock screen.
+  try { if (v.currentTime > 0) v.currentTime = 0; } catch(e){}
   $('crawlLoading').classList.add('hidden');
 }
 function hideCrawl(){
@@ -2570,6 +2598,24 @@ function hideCrawl(){
   wrap.onclick = null;
   crawl.onanimationend = null;
   if (crawlTimer){ clearTimeout(crawlTimer); crawlTimer = null; }
+  if (crawlStartTimer){ clearTimeout(crawlStartTimer); crawlStartTimer = null; }
+  crawlStarted = false;
+}
+/* Start the crawl only once the movie can actually play (or after a short
+   poster-only timeout), so text and movie begin together without stutter. */
+function beginCrawl(token){
+  if (token !== openingToken || crawlStarted) return;
+  crawlStarted = true;
+  if (crawlStartTimer){ clearTimeout(crawlStartTimer); crawlStartTimer = null; }
+  const crawl = $('crawl');
+  crawl.classList.remove('run');
+  void crawl.offsetWidth; // flush styles so removing .run takes effect
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (token === openingToken) crawl.classList.add('run');
+  }));
+  crawl.onanimationend = hideCrawl;
+  if (crawlTimer) clearTimeout(crawlTimer);
+  crawlTimer = setTimeout(hideCrawl, 36000); // fallback if animationend never fires
 }
 function startOpeningVideo(token){
   const v = $('openingVideo'), loading = $('crawlLoading');
@@ -2583,8 +2629,10 @@ function startOpeningVideo(token){
       $('battleCv').classList.add('on');
       startBattleScene();
     }
+    beginCrawl(token);
   };
   v.muted = true; // BGM is synthesized; muted+playsinline lets iOS autoplay after the tap
+  v.oncanplay = () => beginCrawl(token);
   v.onplaying = () => {
     if (token !== openingToken) return;
     loading.classList.add('hidden');
@@ -2592,14 +2640,17 @@ function startOpeningVideo(token){
     $('openingPoster').classList.add('off');
     stopBattleScene();
     $('battleCv').classList.remove('on');
+    beginCrawl(token);
   };
   v.onwaiting = v.onstalled = () => {
     if (token === openingToken && !v.ended) loading.classList.remove('hidden');
   };
   v.onerror = fallback;
   v.onended = () => { if (token === openingToken) hideCrawl(); };
-  loading.classList.remove('hidden');
-  v.src = 'opening.mp4'; // set only now (preload="none"): no 7.8MB download before the tap
+  if (!v.getAttribute('src')) v.src = 'opening.mp4'; // usually preloaded from the title screen
+  try { if (v.ended || v.currentTime > 0.1) v.currentTime = 0; } catch(e){}
+  // No loading flash when the preload already buffered enough to play.
+  loading.classList.toggle('hidden', v.readyState >= 3);
   const p = v.play();
   if (p && p.catch) p.catch(fallback);
 }
@@ -2607,22 +2658,21 @@ $('openingBtn').onclick = () => {
   ac(); bgmStart('opening');
   const token = ++openingToken;
   const wrap = $('crawlWrap'), crawl = $('crawl');
-  crawl.textContent = 'SPACE SHOUGI\n\n' + STORY;
-  // Show first, then restart the CSS animation on the next frames.
-  // (Resetting the animation while display:none left it frozen on iOS Safari.)
+  crawl.textContent = STORY; // no game title in the opening sequence
+  crawlStarted = false;
+  crawl.classList.remove('run');
+  // Show first, then start the movie; the crawl itself begins on
+  // canplay/playing (beginCrawl), or after a short poster-only timeout.
   wrap.classList.remove('hidden');
   // Gold-star poster is the background while the movie loads (no game-like canvas).
   $('openingPoster').classList.toggle('off', !openingPosterOk);
   $('battleCv').classList.remove('on');
   startOpeningVideo(token);
-  crawl.classList.remove('run');
-  void crawl.offsetWidth; // flush styles so removing .run takes effect
-  requestAnimationFrame(() => requestAnimationFrame(() => crawl.classList.add('run')));
+  if (crawlStartTimer) clearTimeout(crawlStartTimer);
+  crawlStartTimer = setTimeout(() => beginCrawl(token), 1500);
   wrap.onclick = hideCrawl;
-  crawl.onanimationend = hideCrawl;
-  if (crawlTimer) clearTimeout(crawlTimer);
-  crawlTimer = setTimeout(hideCrawl, 36000); // fallback if animationend never fires
 };
+scheduleOpeningPreload(); // title screen is showing at load
 
 /* ================= TITLE WIRING ================= */
 $('sideSeg').querySelectorAll('button').forEach(b=>{
