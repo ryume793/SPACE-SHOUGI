@@ -808,11 +808,15 @@ if (typeof module !== 'undefined') module.exports = Object.assign(module.exports
 let audioCtx = null, soundOn = true, bgmTimer = null, bgmStep = 0;
 function ac(){
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  // Never revive audio while the page is in the background (lock-screen
+  // Now Playing would linger); resume happens on the next user interaction.
+  if (audioCtx.state === 'suspended' && !document.hidden){
+    const pr = audioCtx.resume(); if (pr && pr.catch) pr.catch(()=>{});
+  }
   return audioCtx;
 }
 function tone(f0, f1, dur, type, vol, delay){
-  if (!soundOn) return;
+  if (!soundOn || document.hidden) return;
   try {
     const c = ac(), t = c.currentTime + (delay||0);
     const o = c.createOscillator(), g = c.createGain();
@@ -826,7 +830,7 @@ function tone(f0, f1, dur, type, vol, delay){
   } catch(e){}
 }
 function noiseHit(dur, vol, delay, freq, ftype){
-  if (!soundOn) return;
+  if (!soundOn || document.hidden) return;
   try {
     const c = ac(), t = c.currentTime + (delay||0);
     const len = Math.floor(c.sampleRate*dur);
@@ -939,7 +943,7 @@ const BGM_MELODY = [587.33,0,698.46,0, 880,0,698.46,587.33, 523.25,0,659.25,0, 5
 let bgmMode = null; // 'opening' | 'battle'
 // Brass-like stab: detuned saws through a lowpass, short heroic envelope.
 function brass(freqs, dur, vol, delay){
-  if (!soundOn) return;
+  if (!soundOn || document.hidden) return;
   try {
     const c = ac(), t = c.currentTime + (delay||0);
     const f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(2600, t);
@@ -995,17 +999,67 @@ function openingTick(){
   if (m) tone(m, m, 0.38, 'sawtooth', 0.028);
   bgmStep++;
 }
+let bgmTimerMode = null; // mode the running timer is playing (null = no timer)
 function bgmStart(modeName){
+  // bgmMode is the *desired* mode: retained while sound is off or the page is
+  // hidden so playback can resume on toggle / next interaction. bgmEnd()
+  // clears it, after which nothing restarts music on result/title screens.
   modeName = modeName || bgmMode || 'battle';
-  if (!soundOn){ bgmMode = modeName; return; }
-  if (bgmTimer && bgmMode === modeName) return;
+  bgmMode = modeName;
+  if (!soundOn || document.hidden) return;
+  if (bgmTimer && bgmTimerMode === modeName) return;
   bgmStop();
-  bgmMode = modeName; bgmStep = 0;
-  const tick = () => { if (soundOn) (bgmMode==='battle' ? battleTick : openingTick)(); };
+  bgmStep = 0; bgmTimerMode = modeName;
+  const tick = () => { if (soundOn && !document.hidden && bgmMode)
+    (bgmMode==='battle' ? battleTick : openingTick)(); };
   tick();
-  bgmTimer = setInterval(tick, bgmMode==='battle' ? 227 : 420);
+  bgmTimer = setInterval(tick, modeName==='battle' ? 227 : 420);
 }
-function bgmStop(){ if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; } }
+function bgmStop(){ // stop the timer only; desired mode kept for resume
+  if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
+  bgmTimerMode = null;
+}
+function bgmEnd(){ // music is over: no restart until a new game/opening starts
+  bgmStop();
+  bgmMode = null;
+  if (navigator.mediaSession){ try { navigator.mediaSession.playbackState = 'none'; } catch(e){} }
+}
+/* Standing rule: music stops when the game ends and never lingers in the
+   background. On hide/pagehide, stop the BGM timer, pause the opening movie
+   and suspend the AudioContext so iOS drops the lock-screen Now Playing.
+   Resume only on a user interaction once visible again. */
+let audioSuspendedInBackground = false;
+function suspendAudioInBackground(){
+  bgmStop();
+  const v = document.getElementById('openingVideo');
+  if (v && !v.paused){ try { v.pause(); } catch(e){} }
+  if (audioCtx && audioCtx.state === 'running'){
+    audioSuspendedInBackground = true;
+    const pr = audioCtx.suspend(); if (pr && pr.catch) pr.catch(()=>{});
+  }
+  if (navigator.mediaSession){ try { navigator.mediaSession.playbackState = 'none'; } catch(e){} }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspendAudioInBackground();
+});
+addEventListener('pagehide', suspendAudioInBackground);
+function resumeAudioOnInteraction(){
+  if (document.hidden) return;
+  if (audioCtx && audioCtx.state === 'suspended' &&
+      (audioSuspendedInBackground || bgmMode)){
+    audioSuspendedInBackground = false;
+    const pr = audioCtx.resume(); if (pr && pr.catch) pr.catch(()=>{});
+  }
+  if (soundOn && bgmMode) bgmStart(bgmMode);
+  const wrap = document.getElementById('crawlWrap');
+  const v = document.getElementById('openingVideo');
+  if (wrap && !wrap.classList.contains('hidden') && v &&
+      v.getAttribute('src') && v.paused && !v.ended){
+    const pr = v.play(); if (pr && pr.catch) pr.catch(()=>{});
+  }
+}
+addEventListener('pointerdown', resumeAudioOnInteraction, { passive:true });
+addEventListener('keydown', resumeAudioOnInteraction);
 
 /* ================= STARFIELD ================= */
 (function(){
@@ -1462,6 +1516,7 @@ function showWin(){
   $('winTitle').textContent = '🏆 ' + SIDE_NAME[st.winner] + 'の勝利！';
   $('winText').textContent = reasonText;
   $('winOverlay').classList.remove('hidden');
+  bgmEnd(); // battle BGM ends with the game; only the fanfare/sting plays
   if (mode==='2p' || st.winner===mySide) SE.win(); else SE.lose();
 }
 function cpuTurn(){
@@ -1868,7 +1923,7 @@ $('setupDoneBtn').onclick = () => {
   const cb = setupCallback; setupCallback = null;
   if (cb) cb(JSON.parse(JSON.stringify(setupArr)));
 };
-$('setupBackBtn').onclick = () => { stopOnline(); showScreen('titleScreen'); };
+$('setupBackBtn').onclick = () => { stopOnline(); bgmEnd(); showScreen('titleScreen'); };
 
 /* ================= GAME START ================= */
 function buildGame(redSetup, blackSetup){
@@ -1942,6 +1997,7 @@ async function sbWriteRoom(code, doc, insert){
 function onlineError(e){
   alert('オンライン対戦の準備がまだできていないようです（データベース未設定）。\n管理者が schema.sql を実行すると使えるようになります。\n詳細: '+e.message);
   stopOnline();
+  bgmEnd();
   showScreen('titleScreen');
 }
 async function createRoom(){
@@ -1974,8 +2030,8 @@ async function joinRoom(code){
     if (row.state.game){
       st = row.state.game;
       showScreen('gameScreen'); clearSelection(); renderGame();
-      setMsg(st.turn===mySide ? 'あなたの手番です' : '相手の手番です…');
-      bgmStart();
+      if (st.winner) showWin(); // finished game: result only, no battle BGM
+      else { setMsg(st.turn===mySide ? 'あなたの手番です' : '相手の手番です…'); bgmStart(); }
     } else {
       onlineSetup();
     }
@@ -2036,7 +2092,7 @@ function startOnlinePoll(){
         clearSelection(); renderGame();
         if (st.winner) showWin();
         else setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
-        if (wasSetup) bgmStart();
+        if (wasSetup && !st.winner) bgmStart();
       }
     } catch(e){ /* transient */ }
   }, 1500);
@@ -2417,6 +2473,7 @@ function stopOpeningVideo(){
 }
 function hideCrawl(){
   openingToken++;
+  bgmEnd(); // opening BGM stops on skip and on movie/crawl end alike
   stopOpeningVideo();
   stopBattleScene();
   const wrap = $('crawlWrap'), crawl = $('crawl');
@@ -2495,9 +2552,9 @@ $('joinRoomBtn').onclick = () => {
 $('soundBtn').onclick = () => {
   soundOn = !soundOn;
   $('soundBtn').textContent = soundOn ? '🔊 音 ON' : '🔇 音 OFF';
-  if (soundOn){ ac(); bgmStart(); } else bgmStop();
+  if (soundOn){ ac(); if (bgmMode) bgmStart(bgmMode); } else bgmStop();
 };
-$('quitBtn').onclick = () => { stopOnline(); bgmStop(); showScreen('titleScreen'); };
+$('quitBtn').onclick = () => { stopOnline(); bgmEnd(); showScreen('titleScreen'); };
 $('winAgainBtn').onclick = () => {
   $('winOverlay').classList.add('hidden');
   if (mode==='cpu') startCpuGame();
@@ -2506,7 +2563,7 @@ $('winAgainBtn').onclick = () => {
 };
 $('winTitleBtn').onclick = () => {
   $('winOverlay').classList.add('hidden');
-  stopOnline(); bgmStop(); showScreen('titleScreen');
+  stopOnline(); bgmEnd(); showScreen('titleScreen');
 };
 
 /* ================= PLAY COUNTER + INIT ================= */
