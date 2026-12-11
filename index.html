@@ -73,10 +73,56 @@
     0% { opacity:0; transform:rotate(-45deg) scaleX(.2); }
     25% { opacity:1; transform:rotate(-45deg) scaleX(1); }
     100% { opacity:0; transform:rotate(-45deg) scaleX(1.05); } }
+  /* Explosion after the saber strike lands (capture: move -> saber -> boom) */
+  .explosion { position:absolute; z-index:8; pointer-events:none;
+    display:flex; align-items:center; justify-content:center; }
+  .explosion::before { content:''; position:absolute; inset:-32%; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,230,.95) 0%, rgba(255,190,60,.85) 32%,
+      rgba(255,90,30,.55) 55%, rgba(255,60,20,0) 72%);
+    animation:explosionFlash .72s ease-out forwards; }
+  .explosion span { position:relative; font-size:44px; line-height:1;
+    filter:drop-shadow(0 0 9px rgba(255,160,40,.95));
+    animation:explosionPop .72s ease-out forwards; }
+  @keyframes explosionFlash {
+    0% { opacity:0; transform:scale(.25); }
+    22% { opacity:1; transform:scale(1.12); }
+    100% { opacity:0; transform:scale(1.65); } }
+  @keyframes explosionPop {
+    0% { opacity:0; transform:scale(.3) rotate(-14deg); }
+    28% { opacity:1; transform:scale(1.28) rotate(6deg); }
+    100% { opacity:0; transform:scale(1.7) rotate(16deg); } }
   .piece { position:absolute; inset:2%; cursor:pointer; z-index:2;
     filter:drop-shadow(0 2px 4px rgba(0,0,0,.75)); }
   .piece.shield { opacity:.92; }
   .piece.selected { filter:drop-shadow(0 0 5px #ffd94d) drop-shadow(0 0 11px rgba(255,217,77,.8)); }
+  /* opponent-action presentation: acting cell, moving ghost, glowing trail */
+  .cell.acting { outline:3px solid #ffd94d; outline-offset:-3px; z-index:4;
+    animation:actingPulse .45s ease-in-out infinite alternate; }
+  .cell.actDest { outline:3px solid #57e389; outline-offset:-3px; z-index:4; }
+  @keyframes actingPulse { from { box-shadow:inset 0 0 0 2px rgba(255,217,77,.35); }
+    to { box-shadow:inset 0 0 18px 5px rgba(255,217,77,.75); } }
+  .pieceGhost { position:absolute; z-index:7; pointer-events:none;
+    filter:drop-shadow(0 0 7px rgba(255,217,77,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.8)); }
+  .pieceGhost .fighterRot { position:absolute; inset:2%; }
+  .pieceGhost svg { width:100%; height:100%; display:block; }
+  .moveTrail { position:absolute; inset:0; z-index:5; pointer-events:none; }
+  .moveTrail svg { width:100%; height:100%; display:block; overflow:visible; }
+  /* action popup BELOW the board (never covers the green move cells) */
+  #boardPopupHost:empty { display:none; }
+  #boardPopup { position:static; width:auto; max-width:none; margin-top:8px;
+    background:rgba(8,13,38,.96); border:2px solid #ffd94d; border-radius:14px;
+    padding:9px; box-shadow:0 8px 24px rgba(0,0,0,.75), 0 0 14px rgba(255,217,77,.35); }
+  #boardPopup .popTitle { font-size:14px; font-weight:bold; text-align:center; margin:1px 0 7px; color:#ffe9a8; }
+  #boardPopup .popMsg { font-size:12.5px; line-height:1.55; text-align:center; margin:2px 0 7px; color:#c6d2ff; }
+  #boardPopup .btn { margin:5px 0; }
+  #boardPopup .rotBtns { display:flex; gap:8px; }
+  #boardPopup .rotBtns button { flex:1; font-size:27px; line-height:1; padding:9px 0; border-radius:12px;
+    border:2px solid #39d5ff; background:rgba(10,50,80,.85); color:#bdefff; cursor:pointer; font-weight:bold; }
+  #boardPopup .rotBtns button:active { transform:scale(.96); }
+  .slotGrid.compact { grid-template-columns:repeat(3,56px); gap:5px; margin:5px 0; }
+  .slotGrid.compact .slot { width:56px; height:56px; border-radius:10px; }
+  .slotGrid.compact .slot .devIcon { width:27px; height:27px; }
+  .slotGrid.compact .slot .dirLabel { font-size:9.5px; }
   .piece .fighterRot { position:absolute; inset:0; }
   .piece svg, .bigFighter svg, .rotFighter svg { width:100%; height:100%; display:block; }
   #turnBanner { text-align:center; font-size:18px; font-weight:bold; padding:8px; border-radius:12px;
@@ -187,8 +233,8 @@
     <button class="btn gold" id="openingBtn">🎬 オープニング</button>
     <div class="label">CPU対戦</div>
     <div class="seg" id="sideSeg">
-      <button data-side="red" class="on">🔴 赤い星</button>
-      <button data-side="black">⚫ 黒い星</button>
+      <button data-side="black" class="on">⚫ 黒い星</button>
+      <button data-side="red">🔴 赤い星</button>
     </div>
     <div class="seg" id="levelSeg">
       <button data-level="easy">かんたん</button>
@@ -209,6 +255,15 @@
     </div>
     <button class="btn small" id="soundBtn">🔊 音 ON</button>
     <div id="playCount"></div>
+      <!-- rtoy-footer: 問い合わせ＋Muse紹介 -->
+      <div class="rtoy-footer" style="margin:18px auto 10px;max-width:520px;text-align:center;font-size:12px;line-height:1.9;color:#dbe7ff;padding:10px 12px;border:1px solid rgba(219,231,255,.35);border-radius:14px;background:rgba(10,16,40,.78)">
+        制作：R-TOY（梅田龍一）　<a href="mailto:november11@muse.ai?subject=SPACE%20SHOUGI%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" style="color:#ffd54f;font-weight:700">✉️ お問い合わせ</a><br>
+        このゲームは <b>Muse</b> で作りました。あなたも作ってみませんか？<br>
+        <a href="https://muse.ai" target="_blank" rel="noopener" style="color:#ffd54f;font-weight:700">Museを始める</a>　招待コード <code style="font-size:15px;letter-spacing:2px;font-weight:700">QAKRNR</code>
+        <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('QAKRNR').then(()=>this.textContent='コピー済み').catch(()=>{})" style="margin-left:4px;padding:2px 10px;border-radius:999px;border:1px solid rgba(219,231,255,.35);background:#ffd54f;color:#fff;font-weight:700;cursor:pointer">コピー</button><br>
+        <small>アプリの設定 ＞ Redeem token に入力（加入後48時間以内）</small>
+      </div>
+
   </div>
 
   <!-- SETUP -->
@@ -230,6 +285,7 @@
   <div id="gameScreen" class="hidden">
     <div id="turnBanner"></div>
     <div id="boardWrap"><div id="board"></div></div>
+    <div id="boardPopupHost"></div>
     <div id="panel">
       <div class="msg" id="gameMsg"></div>
       <div id="handArea"></div>
@@ -281,6 +337,7 @@
 <div id="winOverlay" class="overlay hidden">
   <h2 id="winTitle"></h2>
   <p id="winText"></p>
+  <button class="btn" id="winReplayBtn">🎬 最後の手を見る</button>
   <button class="btn gold" id="winAgainBtn">もう一回</button>
   <button class="btn" id="winTitleBtn">タイトルに戻る</button>
 </div>
@@ -438,7 +495,7 @@ function ssDoMove(st, piece, x, y){
   events.push({type:'move', pieceId:piece.id, x, y, fromX, fromY, dist, accel});
   if (occ && occ.side !== piece.side){
     const ev = ssCapture(st, occ, piece.side);
-    events.push(Object.assign({type:'capture'}, ev));
+    events.push(Object.assign({type:'capture', pieceId:piece.id, x, y}, ev));
   }
   ssCheckWin(st);
   return events;
@@ -861,10 +918,14 @@ function noiseHit(dur, vol, delay, freq, ftype){
 }
 const SE = {
   move(){ tone(300, 900, 0.22, 'sine', 0.08); noiseHit(0.18, 0.04, 0, 2400); },
-  capture(){ // beam-saber shing, then the strike lands
+  saber(){ // beam-saber shing only (the strike itself)
     tone(3400, 900, 0.16, 'sawtooth', 0.045);
-    noiseHit(0.14, 0.08, 0, 5200, 'bandpass');
-    noiseHit(0.55, 0.30, 0.05, 700); tone(160, 40, 0.55, 'sawtooth', 0.16, 0.05); },
+    noiseHit(0.14, 0.08, 0, 5200, 'bandpass'); },
+  explosion(){ // boom, played after the saber strike lands
+    noiseHit(0.6, 0.32, 0, 700); tone(160, 40, 0.6, 'sawtooth', 0.17); },
+  capture(){ // saber first, explosion a beat later (never simultaneous)
+    SE.saber();
+    noiseHit(0.6, 0.32, 0.42, 700); tone(160, 40, 0.6, 'sawtooth', 0.17, 0.42); },
   rotate(){ tone(500, 750, 0.12, 'square', 0.045); tone(750, 1000, 0.12, 'square', 0.04, 0.1); },
   dice(){ for (let i=0;i<5;i++) noiseHit(0.05, 0.12, i*0.11, 3200); },
   produce(){ [880,1174,1568].forEach((f,i)=>tone(f,f,0.22,'triangle',0.11,i*0.1)); },
@@ -1177,7 +1238,7 @@ addEventListener('keydown', resumeAudioOnInteraction);
 const $ = id => document.getElementById(id);
 const SIDE_NAME = { red:'赤い星', black:'黒い星' };
 let mode = 'cpu';           // 'cpu' | '2p' | 'online'
-let mySide = 'red';         // cpu/online: human side
+let mySide = 'black';       // cpu/online: human side
 let cpuLevel = 'normal';
 let st = null;              // game state
 let selectedId = null;
@@ -1190,6 +1251,11 @@ let pendingEquip = null;    // {pieceId, side}
 let traitorShowSide = null; // setup screen: show this side's traitor marks
 let rotatePreview = null; // {pieceId, orig, facing, angle}
 let logLines = [];
+let boardPopup = null;    // {pieceId, mode:'menu'|'rotate'|'setting'} below-board popup
+let displayState = null;  // state shown on board during action presentation
+let presenting = false;   // opponent/final action animation in progress
+let lastActionReplay = null; // {before, after, side, events} for 最後の手を見る
+let pendingOnlineDoc = null;
 
 function showScreen(name){
   ['titleScreen','setupScreen','gameScreen'].forEach(id => $(id).classList.add('hidden'));
@@ -1226,7 +1292,7 @@ function traitorVisible(p){
 }
 
 /* ================= BOARD RENDER ================= */
-const DEV_POS = [[50,10],[84,16],[91,50],[84,84],[50,91],[16,84],[9,50],[16,16]]; // by relative slot
+const DEV_POS = [[50,14],[75,25],[86,50],[75,75],[50,86],[25,75],[14,50],[25,25]]; // by relative slot
 const DIR_NAMES = ['北','北東','東','南東','南','南西','西','北西'];
 const DIR_ARROWS = ['↑','↗','→','↘','↓','↙','←','↖'];
 let svgUid = 0;
@@ -1246,51 +1312,77 @@ function deviceSVG(dev, cx, cy, r){
 function deviceIconSVG(dev){
   return '<svg viewBox="0 0 40 40" aria-hidden="true">'+deviceSVG(dev,20,20,15)+'</svg>';
 }
-// Square one-seater space fighter, nose pointing up (north). Rotate the wrapper for facing.
+// SIKAKU: a SQUARE fighter whose corner points forward (Umeda 2026-12-11:
+// 「正方形の角が前」). Vertices front(nose)/right/rear/left with equal
+// diagonals, i.e. a true square turned 45 degrees -- not a long diamond,
+// and not a square with a flat side forward.
+// Nose (beam-saber emitter) points up (north); rotate wrapper for facing.
 function fighterSVG(side, kind, dev, showTraitor){
   const uid = ++svgUid;
   const c = side==='red'
-    ? { h1:'#ff7a5c', h2:'#c22e1c', h3:'#6e1408', wing:'#7c1a0e', accent:'#ffb02e', trim:'rgba(255,255,255,.75)' }
-    : { h1:'#64769f', h2:'#232f52', h3:'#0a0f22', wing:'#131c38', accent:'#39d5ff', trim:'rgba(190,215,255,.8)' };
+    ? { h1:'#ff8a66', h2:'#d63a1e', h3:'#7c1a0e', dark:'#4a0d05', accent:'#ffb02e', trim:'rgba(255,235,220,.85)' }
+    : { h1:'#7d90bd', h2:'#2a3860', h3:'#101830', dark:'#05081a', accent:'#39d5ff', trim:'rgba(200,222,255,.85)' };
   const cmd = kind==='commander';
   let h = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>'+
-    '<linearGradient id="hull'+uid+'" x1="0" y1="0" x2="0.7" y2="1">'+
-    '<stop offset="0" stop-color="'+c.h1+'"/><stop offset="0.55" stop-color="'+c.h2+'"/>'+
+    '<linearGradient id="hull'+uid+'" x1="0" y1="0" x2="0.8" y2="1">'+
+    '<stop offset="0" stop-color="'+c.h1+'"/><stop offset="0.5" stop-color="'+c.h2+'"/>'+
     '<stop offset="1" stop-color="'+c.h3+'"/></linearGradient>'+
-    '<radialGradient id="can'+uid+'" cx="0.38" cy="0.3" r="0.9">'+
-    '<stop offset="0" stop-color="#eaf9ff"/><stop offset="0.45" stop-color="#57c7ef"/>'+
-    '<stop offset="1" stop-color="#0b3d66"/></radialGradient></defs>';
-  // engine flame
-  h += '<polygon points="41,84 59,84 50,99" fill="#ffd94d" opacity="0.9"/>'+
-       '<polygon points="45,84 55,84 50,94" fill="#fff3c4"/>';
-  // wings (swept side panels with tip lights)
-  h += '<polygon points="26,52 4,86 26,86 31,64" fill="'+c.wing+'" stroke="'+c.trim+'" stroke-width="1.6"/>'+
-       '<polygon points="74,52 96,86 74,86 69,64" fill="'+c.wing+'" stroke="'+c.trim+'" stroke-width="1.6"/>'+
-       '<circle cx="9" cy="82" r="2.6" fill="'+c.accent+'"/><circle cx="91" cy="82" r="2.6" fill="'+c.accent+'"/>';
-  // square hull
-  h += '<rect x="23" y="17" width="54" height="68" rx="11" fill="url(#hull'+uid+')" stroke="'+
-       (cmd?'#ffd94d':c.trim)+'" stroke-width="'+(cmd?3:2)+'"/>';
-  // nose cone (clear facing direction)
-  h += '<polygon points="39,19 61,19 50,1" fill="'+c.h1+'" stroke="#fff" stroke-width="1.8"/>'+
-       '<circle cx="50" cy="8" r="2.4" fill="#fff"/>';
-  // canopy (one-seater cockpit)
-  h += '<ellipse cx="50" cy="41" rx="11.5" ry="16" fill="url(#can'+uid+')" stroke="rgba(255,255,255,.9)" stroke-width="1.6"/>'+
-       '<ellipse cx="46" cy="34" rx="3.6" ry="6" fill="rgba(255,255,255,.75)"/>';
-  // intakes + panel lines
-  h += '<rect x="27" y="58" width="8" height="18" rx="2" fill="'+c.h3+'" stroke="'+c.trim+'" stroke-width="1"/>'+
-       '<rect x="65" y="58" width="8" height="18" rx="2" fill="'+c.h3+'" stroke="'+c.trim+'" stroke-width="1"/>'+
-       '<line x1="27" y1="24" x2="73" y2="24" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/>'+
-       '<line x1="27" y1="79" x2="73" y2="79" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/>';
+    '<linearGradient id="bst'+uid+'" x1="0" y1="0" x2="1" y2="0">'+
+    '<stop offset="0" stop-color="'+c.dark+'"/><stop offset="0.45" stop-color="'+c.h1+'"/>'+
+    '<stop offset="1" stop-color="'+c.dark+'"/></linearGradient>'+
+    '<radialGradient id="can'+uid+'" cx="0.38" cy="0.28" r="0.95">'+
+    '<stop offset="0" stop-color="#d9f4ff"/><stop offset="0.35" stop-color="#3d7ea6"/>'+
+    '<stop offset="0.75" stop-color="#10283f"/><stop offset="1" stop-color="#050d18"/></radialGradient>'+
+    '<radialGradient id="flm'+uid+'" cx="0.5" cy="0.1" r="0.9">'+
+    '<stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#9fdcff"/>'+
+    '<stop offset="1" stop-color="rgba(60,140,255,0)"/></radialGradient></defs>';
+  // booster + rear engine flames (blue-white, as in the movie), streaming
+  // out of the rear-left / rear-right edges and the rear corner
+  h += '<polygon points="24,70 10,84 30,82" fill="url(#flm'+uid+')"/>'+
+       '<polygon points="76,70 90,84 70,82" fill="url(#flm'+uid+')"/>'+
+       '<polygon points="43,88 50,97 42,100" fill="url(#flm'+uid+')"/>'+
+       '<polygon points="57,88 50,97 58,100" fill="url(#flm'+uid+')"/>';
+  // square hull, corner forward: front (50,4) right (96,50) rear (50,96) left (4,50)
+  h += '<polygon points="50,4 96,50 50,96 4,50" fill="url(#hull'+uid+')" stroke="'+
+       (cmd?'#ffd94d':c.trim)+'" stroke-width="'+(cmd?3:2)+'" stroke-linejoin="round"/>';
+  // armored panel facets + panel lines following the square's edges
+  h += '<polygon points="50,4 96,50 50,50" fill="rgba(255,255,255,.10)"/>'+
+       '<polygon points="50,4 50,50 4,50" fill="rgba(255,255,255,.04)"/>'+
+       '<polygon points="4,50 50,50 50,96" fill="rgba(0,0,0,.16)"/>'+
+       '<polygon points="96,50 50,96 50,50" fill="rgba(0,0,0,.08)"/>'+
+       '<polygon points="50,16 84,50 50,84 16,50" fill="none" stroke="rgba(0,0,0,.30)" stroke-width="1.3"/>'+
+       '<path d="M27 27 L73 73 M73 27 L27 73" stroke="rgba(255,255,255,.20)" stroke-width="1.2"/>';
+  // side corner tip nozzles at the left / right vertices
+  h += '<rect x="1" y="46" width="8" height="8" rx="1.5" fill="'+c.dark+'" stroke="'+c.trim+'" stroke-width="1.2"/>'+
+       '<rect x="91" y="46" width="8" height="8" rx="1.5" fill="'+c.dark+'" stroke="'+c.trim+'" stroke-width="1.2"/>'+
+       '<circle cx="5" cy="50" r="1.7" fill="'+c.accent+'"/><circle cx="95" cy="50" r="1.7" fill="'+c.accent+'"/>';
+  // symmetric diagonal boosters flanking the canopy (steering nozzles)
+  h += '<g transform="rotate(38 28 60)"><rect x="21.5" y="45" width="13" height="30" rx="5" fill="url(#bst'+uid+')" stroke="'+c.trim+'" stroke-width="1.4"/>'+
+       '<rect x="21.5" y="53" width="13" height="3" fill="rgba(0,0,0,.4)"/><rect x="21.5" y="63" width="13" height="3" fill="rgba(0,0,0,.4)"/>'+
+       '<rect x="23" y="73" width="10" height="4.5" rx="1.5" fill="#1a1f2b" stroke="#9fb4d8" stroke-width="1"/></g>'+
+       '<g transform="rotate(-38 72 60)"><rect x="65.5" y="45" width="13" height="30" rx="5" fill="url(#bst'+uid+')" stroke="'+c.trim+'" stroke-width="1.4"/>'+
+       '<rect x="65.5" y="53" width="13" height="3" fill="rgba(0,0,0,.4)"/><rect x="65.5" y="63" width="13" height="3" fill="rgba(0,0,0,.4)"/>'+
+       '<rect x="67" y="73" width="10" height="4.5" rx="1.5" fill="#1a1f2b" stroke="#9fb4d8" stroke-width="1"/></g>';
+  // twin rear engines along the rear edges, near the rear corner
+  h += '<g transform="rotate(45 40 82)"><rect x="33.5" y="78" width="13" height="8" rx="2" fill="'+c.dark+'" stroke="'+c.trim+'" stroke-width="1.2"/></g>'+
+       '<g transform="rotate(-45 60 82)"><rect x="53.5" y="78" width="13" height="8" rx="2" fill="'+c.dark+'" stroke="'+c.trim+'" stroke-width="1.2"/></g>';
+  // long oval glass canopy with metal frame crossbars
+  h += '<ellipse cx="50" cy="44" rx="9.5" ry="18" fill="url(#can'+uid+')" stroke="#c7d3e6" stroke-width="2"/>'+
+       '<path d="M41.2 36 Q50 39 58.8 36 M40.8 47 Q50 50 59.2 47 M42 57 Q50 60 58 57" stroke="rgba(199,211,230,.9)" stroke-width="1.6" fill="none"/>'+
+       '<ellipse cx="46.5" cy="34" rx="2.8" ry="6.5" fill="rgba(255,255,255,.65)"/>';
+  // beam-saber emitter at the front corner
+  h += '<rect x="46.8" y="0.5" width="6.4" height="8" rx="2" fill="#2a3040" stroke="#c7d3e6" stroke-width="1.2"/>'+
+       '<circle cx="50" cy="2.6" r="2.1" fill="#fff"/><circle cx="50" cy="2.6" r="3.6" fill="rgba(255,90,77,.45)"/>';
   if (cmd){
-    h += '<polygon points="50,60 53.2,67.2 61,68 55.2,72.8 57,80.4 50,76.2 43,80.4 44.8,72.8 39,68 46.8,67.2"'+
+    h += '<polygon points="50,63 52.8,69.4 59.6,70.1 54.6,74.4 56.2,81 50,77.4 43.8,81 45.4,74.4 40.4,70.1 47.2,69.4"'+
          ' fill="#ffd94d" stroke="#8a6100" stroke-width="1.2"/>';
   } else if (kind==='traitor' && showTraitor){
     // Traitor badge at the SAME spot as the commander star: purple diamond + eye.
-    h += '<polygon points="50,58.5 60.5,69 50,79.5 39.5,69" fill="#7b2cbf" stroke="#e0aaff" stroke-width="1.8"/>'+
-         '<ellipse cx="50" cy="69" rx="4.6" ry="3" fill="#fff"/>'+
-         '<circle cx="50" cy="69" r="1.7" fill="#2a0a4a"/>';
+    h += '<polygon points="50,62.5 59.5,72 50,81.5 40.5,72" fill="#7b2cbf" stroke="#e0aaff" stroke-width="1.8"/>'+
+         '<ellipse cx="50" cy="72" rx="4.4" ry="2.9" fill="#fff"/>'+
+         '<circle cx="50" cy="72" r="1.6" fill="#2a0a4a"/>';
   } else {
-    h += '<circle cx="50" cy="69" r="4.6" fill="'+c.accent+'" stroke="#fff" stroke-width="1.3"/>';
+    h += '<circle cx="50" cy="72" r="4.2" fill="'+c.accent+'" stroke="#fff" stroke-width="1.3"/>';
   }
   // equipped devices in the 8 slots (relative to facing)
   if (dev) for (let rel=0; rel<8; rel++){
@@ -1389,7 +1481,7 @@ function colonySVG(){
 function slotPanelHTML(side, kind, facing, devArr, dataAttr, opts){
   opts = opts || {};
   const gridAbs = [7,0,1,6,-1,2,5,4,3];
-  let h = '<div class="slotGrid">';
+  let h = '<div class="slotGrid'+(opts.compact?' compact':'')+'">';
   gridAbs.forEach(abs=>{
     if (abs<0){
       h += '<div class="slot center"><div class="bigFighter" style="transform:rotate('+(facing*45)+'deg)">'+
@@ -1456,7 +1548,7 @@ function renderBoardInto(el, state, opts){
   });
 }
 function renderGame(){
-  renderBoardInto($('board'), st, { onCell: onGameCell });
+  renderBoardInto($('board'), displayState || st, { onCell: onGameCell });
   const banner = $('turnBanner');
   if (st.winner){
     banner.textContent = '🏆 '+SIDE_NAME[st.winner]+'の勝利！';
@@ -1468,6 +1560,7 @@ function renderGame(){
   }
   banner.id = 'turnBanner';
   renderHand();
+  renderBoardPopup();
 }
 function renderHand(){
   const area = $('handArea');
@@ -1497,7 +1590,8 @@ function cancelSelection(){
 }
 function clearSelection(){
   selectedId = null; highlights = []; settingDraft = null; deployPieceId = null;
-  previewFacing = null; rotatePreview = null;
+  previewFacing = null; rotatePreview = null; boardPopup = null;
+  closeBoardPopup();
   if (uiPhase!=='busy') uiPhase = 'idle';
   $('actionArea').innerHTML = '';
 }
@@ -1514,6 +1608,19 @@ function showBeamSlash(x, y, side){
     d.style.setProperty('--beam', side==='red' ? 'rgba(255,70,90,.85)' : 'rgba(90,180,255,.85)');
     wrap.appendChild(d);
     setTimeout(()=>d.remove(), 520);
+  } catch(e){}
+}
+function showExplosion(x, y){
+  // Boom overlay on the capture cell, shown AFTER the saber slash.
+  try {
+    const wrap = $('boardWrap'); if (!wrap) return;
+    const d = document.createElement('div');
+    d.className = 'explosion';
+    d.style.left = (x*100/7)+'%'; d.style.top = (y*100/7)+'%';
+    d.style.width = (100/7)+'%'; d.style.height = (100/7)+'%';
+    d.innerHTML = '<span>💥</span>';
+    wrap.appendChild(d);
+    setTimeout(()=>d.remove(), 760);
   } catch(e){}
 }
 function describeEvents(events, side){
@@ -1535,6 +1642,279 @@ function describeEvents(events, side){
     if (e.type==='move'){ if (e.accel) SE.accelMove(e.dist); else SE.move(); }
     if (e.type==='deploy') SE.deploy();
   }
+}
+/* ================= ACTION PRESENTATION =================
+   Opponent (CPU / online) actions and the deciding move are shown step by
+   step on the board: acting piece highlighted, glowing trail + moving
+   ghost for moves, beam-saber slash for captures, slow final move, then
+   the result screen. The last action is kept for 「最後の手を見る」. */
+function waitMs(ms){ return new Promise(r=>setTimeout(r, ms)); }
+function winReasonText(winner, reason){
+  const foe = SIDE_NAME[SS_OTHER[winner]];
+  return { commander: SIDE_NAME[winner]+'が'+foe+'の指揮官を倒した！',
+           planet: SIDE_NAME[winner]+'が'+foe+'の惑星を占領した！',
+           annihilation: SIDE_NAME[winner]+'が'+foe+'の機体をすべて倒した！' }[reason] || '';
+}
+function recordAction(before, after, side, events){
+  if (!before || !after || !events || !events.length) return;
+  lastActionReplay = { before:ssClone(before), after:ssClone(after), side,
+    events:JSON.parse(JSON.stringify(events)) };
+}
+// Derive presentation events from a state diff (online opponent's move).
+function diffEvents(before, after){
+  const events = [];
+  for (const bp of before.pieces){
+    const ap = after.pieces.find(p=>p.id===bp.id);
+    if (!ap) continue;
+    if (bp.onBoard && !ap.onBoard)
+      events.push({type:'capture', pieceId:null, capturedId:bp.id, kind:bp.kind, home:bp.home, x:bp.x, y:bp.y});
+    else if (!bp.onBoard && ap.onBoard)
+      events.push({type:'deploy', pieceId:ap.id, x:ap.x, y:ap.y, shield:ap.shield});
+    else if (bp.onBoard && ap.onBoard){
+      if (bp.facing!==ap.facing && (bp.x!==ap.x || bp.y!==ap.y))
+        events.push({type:'rotate', pieceId:ap.id, facing:ap.facing});
+      if (bp.x!==ap.x || bp.y!==ap.y)
+        events.push({type:'move', pieceId:ap.id, x:ap.x, y:ap.y, fromX:bp.x, fromY:bp.y,
+          dist:Math.max(Math.abs(ap.x-bp.x), Math.abs(ap.y-bp.y)), accel:false});
+      else if (bp.facing!==ap.facing)
+        events.push({type:'rotate', pieceId:ap.id, facing:ap.facing});
+      else if (JSON.stringify(bp.dev)!==JSON.stringify(ap.dev))
+        events.push({type:'setting', pieceId:ap.id, gainedAccel:0});
+    }
+  }
+  const order = { rotate:0, move:1, capture:2, deploy:3, setting:4 };
+  events.sort((a,b)=>(order[a.type]??9)-(order[b.type]??9));
+  // attach the mover to capture events (for the saber slash position)
+  const mv = events.find(e=>e.type==='move');
+  events.forEach(e=>{ if (e.type==='capture' && mv){ e.pieceId = mv.pieceId; e.x = mv.x; e.y = mv.y; } });
+  return events;
+}
+function markCell(x, y, cls){
+  const el = document.querySelector('#board .cell[data-x="'+x+'"][data-y="'+y+'"]');
+  if (el) el.classList.add(cls);
+}
+async function presentAction(before, after, side, events, done, opts){
+  opts = opts || {};
+  const final = !!after.winner;
+  const slow = final ? 1.6 : 1;
+  const own = !!opts.own; // player's own move: same effects, snappier pacing
+  let pendingGhost = null; // attacker ghost kept on the capture cell until the boom
+  presenting = true;
+  uiPhase = 'busy';
+  boardPopup = null; closeBoardPopup();
+  highlights = []; selectedId = null; previewFacing = null;
+  const cur = ssClone(before);
+  displayState = cur;
+  const sideIcon = side==='red' ? '🔴' : '⚫';
+  try {
+    renderGame();
+    setMsg(own ? sideIcon+' 移動中…' : sideIcon+' '+SIDE_NAME[side]+'の手…');
+    await waitMs((own && !final ? 50 : 430)*slow);
+    for (let i=0;i<events.length;i++){
+      const e = events[i];
+      const actorAfter = e.pieceId!=null ? after.pieces.find(p=>p.id===e.pieceId) : null;
+      const actorCur = e.pieceId!=null ? cur.pieces.find(p=>p.id===e.pieceId) : null;
+      const actorBefore = e.pieceId!=null ? before.pieces.find(p=>p.id===e.pieceId) : null;
+      const name = actorAfter ? pieceName(actorAfter) : 'SIKAKU';
+      if (e.type==='rotate' && actorCur){
+        renderGame(); markCell(actorCur.x, actorCur.y, 'acting');
+        setMsg(sideIcon+' '+name+'が向きを'+DIR_NAMES[e.facing]+'へ変えた');
+        SE.rotate();
+        const el = document.querySelector('.piece[data-pid="'+actorCur.id+'"] .fighterRot');
+        const delta = ((e.facing - actorCur.facing + 12) % 8) - 4;
+        if (el && el.animate) el.animate(
+          [{ transform:'rotate('+(actorCur.facing*45)+'deg)' },
+           { transform:'rotate('+((actorCur.facing+delta)*45)+'deg)' }],
+          { duration:560*slow, easing:'ease' });
+        await waitMs(600*slow);
+        actorCur.facing = e.facing;
+        renderGame(); markCell(actorCur.x, actorCur.y, 'acting');
+        await waitMs(260*slow);
+      } else if (e.type==='move' && actorCur){
+        renderGame(); markCell(e.fromX, e.fromY, 'acting'); markCell(e.x, e.y, 'actDest');
+        setMsg(sideIcon+' '+name+'が'+(e.accel?'加速移動！':'移動した'));
+        if (e.accel) SE.accelMove(e.dist); else SE.move();
+        await waitMs((own && !final ? 100 : 340)*slow);
+        // glowing trail + ghost fighter gliding to the destination
+        const wrap = $('boardWrap');
+        const trail = document.createElement('div');
+        trail.className = 'moveTrail';
+        const col = side==='red' ? '255,110,90' : '110,180,255';
+        trail.innerHTML = '<svg viewBox="0 0 700 700" preserveAspectRatio="none" aria-hidden="true">'+
+          '<line x1="'+(e.fromX*100+50)+'" y1="'+(e.fromY*100+50)+'" x2="'+(e.x*100+50)+'" y2="'+(e.y*100+50)+
+          '" stroke="rgba('+col+',.35)" stroke-width="17" stroke-linecap="round"/>'+
+          '<line x1="'+(e.fromX*100+50)+'" y1="'+(e.fromY*100+50)+'" x2="'+(e.x*100+50)+'" y2="'+(e.y*100+50)+
+          '" stroke="rgba(255,255,255,.95)" stroke-width="4.5" stroke-linecap="round"/></svg>';
+        wrap.appendChild(trail);
+        const ghost = document.createElement('div');
+        ghost.className = 'pieceGhost';
+        const cellPct = 100/7;
+        ghost.style.width = cellPct+'%'; ghost.style.height = cellPct+'%';
+        ghost.style.left = (e.fromX*cellPct)+'%'; ghost.style.top = (e.fromY*cellPct)+'%';
+        const dur = Math.round(Math.min(1150, 430 + (e.dist||1)*190) * slow);
+        ghost.style.transition = 'left '+dur+'ms ease-in-out, top '+dur+'ms ease-in-out';
+        ghost.innerHTML = '<div class="fighterRot" style="transform:rotate('+(actorCur.facing*45)+'deg)">'+
+          fighterSVG(actorCur.side, actorCur.kind, actorCur.dev, traitorVisible(actorCur))+'</div>';
+        actorCur.onBoard = false; // hidden while the ghost flies
+        renderGame(); markCell(e.fromX, e.fromY, 'acting'); markCell(e.x, e.y, 'actDest');
+        wrap.appendChild(trail); wrap.appendChild(ghost);
+        void ghost.offsetWidth; // reflow so the transition runs
+        ghost.style.left = (e.x*cellPct)+'%'; ghost.style.top = (e.y*cellPct)+'%';
+        await waitMs(dur + 90);
+        const nextIsCapture = events[i+1] && events[i+1].type==='capture';
+        if (nextIsCapture){
+          // Arrived next to the victim: keep the attacker visible here,
+          // then saber -> explosion in the capture step (no instant boom).
+          pendingGhost = ghost;
+          await waitMs(190*slow);
+        } else {
+          ghost.remove();
+          actorCur.x = e.x; actorCur.y = e.y; actorCur.onBoard = true;
+          renderGame(); markCell(e.x, e.y, 'actDest');
+          await waitMs((own && !final ? 150 : 300)*slow);
+        }
+        setTimeout(()=>trail.remove(), 420);
+      } else if (e.type==='capture'){
+        const victimCur = cur.pieces.find(p=>p.id===e.capturedId);
+        const what = e.kind==='commander' ? '指揮官を撃破！' :
+          e.kind==='traitor' ? '反逆者を捕獲（味方になります）' : 'SIKAKUを捕獲（盾にできます）';
+        // 1) Saber strike first, victim still on the board.
+        // (capture events from ssDoMove carry no x/y: use the attacker's cell)
+        const capX = e.x!==undefined ? e.x : (actorAfter ? actorAfter.x : 0);
+        const capY = e.y!==undefined ? e.y : (actorAfter ? actorAfter.y : 0);
+        renderGame();
+        markCell(capX, capY, 'acting');
+        if (pendingGhost) $('boardWrap').appendChild(pendingGhost);
+        showBeamSlash(capX, capY, side);
+        SE.saber();
+        setMsg(sideIcon+' ビームサーベル一撃！');
+        await waitMs(final ? 780 : 460);
+        if (final){ showBeamSlash(capX, capY, side); await waitMs(480); }
+        // 2) Then the boom: explosion, victim removed, attacker takes the cell.
+        if (victimCur){ victimCur.onBoard = false; victimCur.x = -1; victimCur.y = -1; }
+        if (actorCur && actorAfter){
+          actorCur.x = actorAfter.x; actorCur.y = actorAfter.y; actorCur.onBoard = true;
+        }
+        if (pendingGhost){ pendingGhost.remove(); pendingGhost = null; }
+        renderGame();
+        if (actorAfter) markCell(actorAfter.x, actorAfter.y, 'acting');
+        showExplosion(capX, capY);
+        SE.explosion();
+        log(sideIcon+' '+what);
+        setMsg(sideIcon+' 💥 '+what);
+        await waitMs(final ? 1050 : 720);
+      } else if (e.type==='setting' && actorCur){
+        renderGame(); markCell(actorCur.x, actorCur.y, 'acting');
+        setMsg(sideIcon+' '+name+'がセッティングした');
+        SE.select();
+        await waitMs(480*slow);
+        if (actorAfter) actorCur.dev = actorAfter.dev.slice();
+        renderGame(); markCell(actorCur.x, actorCur.y, 'acting');
+        log(sideIcon+' セッティング'+(e.gainedAccel?'（加速装置を装備！）':''));
+        if (e.gainedAccel) SE.accelEquip();
+        await waitMs(520*slow);
+      } else if (e.type==='deploy' && actorCur && actorAfter){
+        renderGame(); markCell(e.x, e.y, 'actDest');
+        setMsg(sideIcon+' '+(e.shield?'盾を配置した':name+'を配置した'));
+        await waitMs(380*slow);
+        Object.assign(actorCur, JSON.parse(JSON.stringify(actorAfter)));
+        renderGame(); markCell(e.x, e.y, 'acting');
+        SE.deploy();
+        log(sideIcon+' '+(e.shield?'盾を配置':'機体を配置'));
+        await waitMs(560*slow);
+      }
+    }
+    if (final){
+      displayState = ssClone(after);
+      renderGame();
+      const winPiece = after.pieces.find(p=>p.onBoard && p.side===after.winner &&
+        events.some(e=>e.pieceId===p.id));
+      if (winPiece) markCell(winPiece.x, winPiece.y, 'acting');
+      if (after.winReason==='planet'){
+        const pl = SS_PLANETS[SS_OTHER[after.winner]];
+        markCell(pl.x, pl.y, 'acting');
+      }
+      setMsg('🏆 決着！'+winReasonText(after.winner, after.winReason));
+      await waitMs(1750);
+    }
+  } catch(err){ /* presentation must never block the game */ }
+  if (pendingGhost){ try { pendingGhost.remove(); } catch(e){} pendingGhost = null; }
+  displayState = null;
+  presenting = false;
+  if (uiPhase==='busy') uiPhase = 'idle';
+  renderGame();
+  if (done) done();
+}
+
+/* ================= BOARD POPUP =================
+   Rotate / setting are completed in a popup BELOW the board,
+   so it never covers the green move cells. */
+function closeBoardPopup(){
+  const el = $('boardPopup');
+  if (el) el.remove();
+}
+function renderBoardPopup(){
+  if (!boardPopup || !st || presenting){ closeBoardPopup(); return; }
+  const p = st.pieces.find(q=>q.id===boardPopup.pieceId);
+  if (!p || !p.onBoard){ closeBoardPopup(); return; }
+  const host = $('boardPopupHost');
+  let el = $('boardPopup');
+  if (!el){ el = document.createElement('div'); el.id = 'boardPopup'; }
+  if (el.parentNode !== host) host.appendChild(el);
+  let h = '';
+  if (boardPopup.mode==='menu'){
+    h += '<div class="popTitle">'+pieceName(p)+'（向き '+DIR_NAMES[p.facing]+'）</div>';
+    h += '<div class="popMsg">緑マスをタップで移動できます</div>';
+    h += '<button class="btn small" id="popRotateBtn">🧭 方向転換</button>';
+    if (ssSettingEligible(st,p) && !cmdFirstDone)
+      h += '<button class="btn small" id="popSettingBtn">🔧 セッティング</button>';
+    if (cmdFirstDone)
+      h += '<button class="btn small gold" id="popEndBtn">手番を終える</button>';
+    if (!cmdFirstDone)
+      h += '<button class="btn small" id="popCancelBtn">✕ キャンセル</button>';
+  } else if (boardPopup.mode==='rotate' && rotatePreview){
+    h += '<div class="popTitle">🧭 方向転換</div>';
+    h += '<div class="popMsg">'+DIR_NAMES[rotatePreview.orig]+' → <b>'+DIR_NAMES[rotatePreview.facing]+
+         '</b><br>緑マスが新しい向きでの移動範囲です</div>';
+    h += '<div class="rotBtns"><button id="popRotLeftBtn" aria-label="左回り">↺</button>'+
+         '<button id="popRotRightBtn" aria-label="右回り">↻</button></div>';
+    h += '<div class="row"><button class="btn small" id="popRotCancelBtn">キャンセル</button>'+
+         '<button class="btn small gold" id="popRotOkBtn"'+
+         (rotatePreview.facing===rotatePreview.orig?' disabled':'')+'>決定（1手使う）</button></div>';
+  } else if (boardPopup.mode==='setting' && settingDraft){
+    const acc = settingAccounting(p, settingDraft.dev);
+    h += '<div class="popTitle">🔧 セッティング</div>';
+    h += '<div class="popMsg">マスをタップで ⬢→●→なし（位置＝盤面の方向）<br>'+
+      'ストック ⬢×'+st.stock[p.side]+'（確定後 ⬢×'+Math.max(acc.stockAfter,0)+'）'+
+      (acc.ok?'':'<br><span style="color:#ff8a8a">装置が足りません（加速装置は⬢3つ分）</span>')+'</div>';
+    h += slotPanelHTML(p.side, p.kind, p.facing, settingDraft.dev, 'data-slot',
+      { showTraitor:traitorVisible(p), compact:true });
+    const allies = st.pieces.filter(q=>q.onBoard && q.side===p.side && q.id!==p.id && !q.shield &&
+      Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1 && q.dev.includes(1));
+    allies.forEach(q=>{
+      h += '<button class="btn small" data-transfer="'+q.id+'">隣の味方から⬢を1つ受け取る</button>';
+    });
+    h += '<div class="row"><button class="btn small" id="popSettingCancelBtn">✕ キャンセル</button>'+
+         '<button class="btn small gold" id="popSettingOkBtn"'+(acc.ok?'':' disabled')+'>決定（1手使う）</button></div>';
+  }
+  el.innerHTML = h;
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on('popRotateBtn', () => renderRotatePad(p));
+  on('popSettingBtn', () => startSetting(p));
+  on('popCancelBtn', () => { SE.select(); cancelSelection(); });
+  on('popEndBtn', () => { cmdFirstDone = null; boardPopup = null; closeBoardPopup(); finishTurn(); });
+  on('popRotLeftBtn', () => rotateStep(p, -1));
+  on('popRotRightBtn', () => rotateStep(p, 1));
+  on('popRotCancelBtn', () => cancelRotate(p));
+  on('popRotOkBtn', () => confirmRotate(p));
+  on('popSettingOkBtn', () => confirmSetting(p));
+  on('popSettingCancelBtn', () => { settingDraft = null; selectPiece(p); });
+  el.querySelectorAll('[data-slot]').forEach(slotEl=>{
+    slotEl.onclick = () => settingSlotTap(p, +slotEl.dataset.slot);
+  });
+  el.querySelectorAll('[data-transfer]').forEach(tEl=>{
+    tEl.onclick = () => settingTransfer(p, +tEl.dataset.transfer);
+  });
 }
 function finishTurn(){
   // dice + turn switch, with animation; then hand over
@@ -1616,17 +1996,19 @@ function renderEquipChoice(piece){
     afterTurn();
   };
 }
-function showWin(){
-  const reasonText = { commander:'相手の指揮官を倒した！', planet:'相手の惑星を占領した！',
-    annihilation:'相手の機体をすべて倒した！' }[st.winReason] || '';
+function showWin(opts){
+  opts = opts || {};
   $('winTitle').textContent = '🏆 ' + SIDE_NAME[st.winner] + 'の勝利！';
-  $('winText').textContent = reasonText;
+  $('winText').textContent = winReasonText(st.winner, st.winReason);
+  const replayBtn = $('winReplayBtn');
+  if (replayBtn) replayBtn.classList.toggle('hidden',
+    !(lastActionReplay && lastActionReplay.after.winner===st.winner));
   const won = mode==='2p' || st.winner===mySide;
   const resultMode = won ? 'result-win' : 'result-lose';
   const alreadyShown = bgmMode===resultMode &&
     !$('winOverlay').classList.contains('hidden');
   $('winOverlay').classList.remove('hidden');
-  if (alreadyShown) return; // e.g. online poll: don't replay fanfare/loop
+  if (alreadyShown || opts.fromReplay) return; // don't replay fanfare/loop
   // Battle BGM stops with the game (standing rule). The result screen is
   // not silent, though: short fanfare/requiem first, then its gentle loop.
   // bgmStart replaces any battle timer; leaving the result screen ends it.
@@ -1634,17 +2016,19 @@ function showWin(){
   if (won) SE.win(); else SE.lose();
 }
 function cpuTurn(){
-  if (!st || st.winner || st.turn===mySide) return;
+  if (!st || st.winner || st.turn===mySide || presenting) return;
   uiPhase = 'busy';
   setMsg('CPUが考えています…');
   setTimeout(()=>{
     const act = ssCpuChoose(st, st.turn, cpuLevel);
     if (!act){ finishTurn(); return; }
     const side = st.turn;
+    const before = ssClone(st);
     const events = ssApplyCpuAction(st, act);
-    describeEvents(events, side);
-    // CPU auto-equips produced device: handled in finishTurn via stock; equip now if possible after dice
-    finishTurnCpu();
+    recordAction(before, st, side, events);
+    // Show the CPU action step by step (deciding move extra slowly)
+    // before dice / turn switch / result screen.
+    presentAction(before, ssClone(st), side, events, () => finishTurnCpu());
   }, 500);
 }
 function finishTurnCpu(){
@@ -1673,7 +2057,7 @@ function finishTurnCpu(){
 
 /* ================= GAME INTERACTION ================= */
 function onGameCell(x, y){
-  if (!humanTurn() || uiPhase==='rotatePreview') return;
+  if (!humanTurn() || presenting || uiPhase==='rotatePreview' || uiPhase==='setting') return;
   ac(); bgmStart('battle');
   const hl = highlights.find(d=>d.x===x&&d.y===y);
   if (hl && uiPhase==='deployTarget'){ doDeployAt(x,y); return; }
@@ -1704,116 +2088,102 @@ function selectPiece(p){
   renderGame();
 }
 function renderActionButtons(p){
-  const area = $('actionArea');
-  let h = '<div class="row">';
-  h += '<button class="btn small" id="rotateBtn">🧭 向きを変える</button>';
-  if (ssSettingEligible(st,p) && !cmdFirstDone)
-    h += '<button class="btn small" id="settingBtn">🔧 セッティング</button>';
-  if (cmdFirstDone)
-    h += '<button class="btn small gold" id="endActionBtn">手番を終える</button>';
-  h += '</div>';
-  if (!cmdFirstDone)
-    h += '<button class="btn small" id="selectCancelBtn">✕ キャンセル（選択をやめる）</button>';
-  area.innerHTML = h;
-  $('rotateBtn').onclick = () => renderRotatePad(p);
-  const cb = $('selectCancelBtn');
-  if (cb) cb.onclick = () => { SE.select(); cancelSelection(); };
-  const sb = $('settingBtn');
-  if (sb) sb.onclick = () => startSetting(p);
-  const eb = $('endActionBtn');
-  if (eb) eb.onclick = () => { cmdFirstDone = null; finishTurn(); };
+  // Popup below the board: 方向転換 / セッティング / キャンセル.
+  boardPopup = { pieceId:p.id, mode:'menu' };
+  $('actionArea').innerHTML = '';
+  renderBoardPopup();
 }
 function renderRotatePad(p){
-  // Two-step rotate: preview with ⟲/⟳ buttons, then 確定 commits (1 action),
+  // Popup rotate: preview with ↺/↻, 決定 commits (1 action),
   // キャンセル restores the original facing without consuming the turn.
   rotatePreview = { pieceId:p.id, orig:p.facing, facing:p.facing, angle:p.facing*45 };
   previewFacing = { id:p.id, facing:p.facing };
   uiPhase = 'rotatePreview';
   highlights = ssMovesFor(st, p, p.facing);
-  const area = $('actionArea');
-  let h = '<div class="msg" id="rotMsg"></div>';
-  h += '<div class="rotStage"><div class="rotFighter" id="rotFighter" style="transform:rotate('+(p.facing*45)+'deg)">'+
-       fighterSVG(p.side, p.kind, p.dev, traitorVisible(p))+'</div></div>';
-  h += '<div class="row"><button class="btn small" id="rotLeftBtn">⟲ 左へ45°</button>'+
-       '<button class="btn small" id="rotRightBtn">右へ45° ⟳</button></div>';
-  h += '<div class="row"><button class="btn small" id="rotateCancelBtn">キャンセル</button>'+
-       '<button class="btn small gold" id="rotateOkBtn" disabled>確定（1手使う）</button></div>';
-  area.innerHTML = h;
-  const updateRotMsg = () => {
-    $('rotMsg').innerHTML = '向き変更プレビュー：'+DIR_NAMES[rotatePreview.orig]+' → <b>'+
-      DIR_NAMES[rotatePreview.facing]+'</b><br>緑マスが新しい向きでの移動範囲です';
-    $('rotateOkBtn').disabled = rotatePreview.facing === rotatePreview.orig;
-  };
-  const stepRotate = delta => {
-    const prevAngle = rotatePreview.angle;
-    rotatePreview.angle += delta*45;
-    rotatePreview.facing = ((Math.round(rotatePreview.angle/45)%8)+8)%8;
-    previewFacing = { id:p.id, facing:rotatePreview.facing };
-    highlights = ssMovesFor(st, p, rotatePreview.facing);
-    SE.rotate();
-    renderGame();
-    const el = document.querySelector('.piece[data-pid="'+p.id+'"] .fighterRot');
-    if (el && el.animate) el.animate(
-      [{ transform:'rotate('+prevAngle+'deg)' }, { transform:'rotate('+rotatePreview.angle+'deg)' }],
-      { duration:320, easing:'ease' });
-    $('rotFighter').style.transform = 'rotate('+rotatePreview.angle+'deg)';
-    updateRotMsg();
-  };
-  $('rotLeftBtn').onclick = () => stepRotate(-1);
-  $('rotRightBtn').onclick = () => stepRotate(1);
-  $('rotateCancelBtn').onclick = () => {
-    previewFacing = null; rotatePreview = null;
-    selectPiece(p);
-  };
-  $('rotateOkBtn').onclick = () => {
-    if (rotatePreview.facing === rotatePreview.orig) return;
-    const events = ssDoRotate(st, p, rotatePreview.facing);
-    previewFacing = null; rotatePreview = null;
-    describeEvents(events, st.turn);
-    if (p.kind==='commander' && !cmdFirstDone){
-      cmdFirstDone = 'rotate';
-      selectedId = p.id;
-      highlights = ssMovesFor(st,p);
-      uiPhase = 'cmdSecond';
-      setMsg('指揮官：続けて移動できます（移動先をタップ）');
-      renderActionButtons(p);
-      renderGame();
-    } else {
-      cmdFirstDone = null;
-      finishTurn();
-    }
-  };
-  updateRotMsg();
+  boardPopup = { pieceId:p.id, mode:'rotate' };
+  $('actionArea').innerHTML = '';
+  setMsg('方向転換：↺ ↻ で回して「決定」');
   renderGame();
 }
-function doHumanMove(x, y){
-  const p = st.pieces.find(q=>q.id===selectedId);
-  const side = st.turn;
-  const events = ssDoMove(st, p, x, y);
-  describeEvents(events, side);
-  const captured = events.some(e=>e.type==='capture');
-  highlights = [];
+function rotateStep(p, delta){
+  if (!rotatePreview) return;
+  const prevAngle = rotatePreview.angle;
+  rotatePreview.angle += delta*45;
+  rotatePreview.facing = ((Math.round(rotatePreview.angle/45)%8)+8)%8;
+  previewFacing = { id:p.id, facing:rotatePreview.facing };
+  highlights = ssMovesFor(st, p, rotatePreview.facing);
+  SE.rotate();
   renderGame();
-  if (st.winner){ cmdFirstDone=null; finishTurn(); return; }
-  if (p.kind==='commander' && !cmdFirstDone && !captured){
-    cmdFirstDone = 'move';
+  const el = document.querySelector('.piece[data-pid="'+p.id+'"] .fighterRot');
+  if (el && el.animate) el.animate(
+    [{ transform:'rotate('+prevAngle+'deg)' }, { transform:'rotate('+rotatePreview.angle+'deg)' }],
+    { duration:320, easing:'ease' });
+}
+function cancelRotate(p){
+  previewFacing = null; rotatePreview = null;
+  selectPiece(p);
+}
+function confirmRotate(p){
+  if (!rotatePreview || rotatePreview.facing === rotatePreview.orig) return;
+  const before = ssClone(st);
+  const events = ssDoRotate(st, p, rotatePreview.facing);
+  recordAction(before, st, st.turn, events);
+  previewFacing = null; rotatePreview = null;
+  boardPopup = null; closeBoardPopup();
+  describeEvents(events, st.turn);
+  if (p.kind==='commander' && !cmdFirstDone){
+    cmdFirstDone = 'rotate';
     selectedId = p.id;
     highlights = ssMovesFor(st,p);
     uiPhase = 'cmdSecond';
-    setMsg('指揮官：もう1回移動できます');
+    setMsg('指揮官：続けて移動できます（移動先をタップ）');
     renderActionButtons(p);
     renderGame();
-    return;
+  } else {
+    cmdFirstDone = null;
+    finishTurn();
   }
-  cmdFirstDone = null;
-  finishTurn();
+}
+function doHumanMove(x, y){
+  if (presenting) return; // no input while a move is being shown
+  const p = st.pieces.find(q=>q.id===selectedId);
+  const side = st.turn;
+  const before = ssClone(st);
+  const events = ssDoMove(st, p, x, y);
+  recordAction(before, st, side, events);
+  const captured = events.some(e=>e.type==='capture');
+  highlights = [];
+  boardPopup = null; closeBoardPopup();
+  $('actionArea').innerHTML = '';
+  // Own move gets the same effects as the opponent's (glowing trail +
+  // gliding fighter; capture = approach -> saber -> explosion). Input is
+  // locked while presenting, and only after the move has fully landed do
+  // we continue: commander 2nd action, or finishTurn (colony dice, then
+  // turn switch) -- so entering a colony always shows move first, dice next.
+  presentAction(before, ssClone(st), side, events, () => {
+    if (st.winner){ cmdFirstDone = null; finishTurn(); return; }
+    if (p.kind==='commander' && !cmdFirstDone && !captured){
+      cmdFirstDone = 'move';
+      selectedId = p.id;
+      highlights = ssMovesFor(st,p);
+      uiPhase = 'cmdSecond';
+      setMsg('指揮官：もう1回移動できます');
+      renderActionButtons(p);
+      renderGame();
+      return;
+    }
+    cmdFirstDone = null;
+    finishTurn();
+  }, { own:true });
 }
 /* ---- setting editor ---- */
 function startSetting(p){
   settingDraft = { pieceId:p.id, dev:p.dev.slice() };
   uiPhase = 'setting';
   highlights = [];
-  renderSettingEditor(p);
+  boardPopup = { pieceId:p.id, mode:'setting' };
+  $('actionArea').innerHTML = '';
+  setMsg('セッティング：ボード下のポップアップで設定');
   renderGame();
 }
 function settingAccounting(p, draftDev){
@@ -1823,49 +2193,39 @@ function settingAccounting(p, draftDev){
   return { ok: newEq <= oldEq + st.stock[side], stockAfter: oldEq + st.stock[side] - newEq };
 }
 function renderSettingEditor(p){
-  const area = $('actionArea');
-  const acc = settingAccounting(p, settingDraft.dev);
-  let h = '<div class="msg">セッティング：マスをタップで ⬢移動装置→●加速装置→なし（マスの位置＝盤面の方向、中央の機体が今の向き）<br>'+
-    'ストック ⬢×'+st.stock[p.side]+'（確定後 ⬢×'+Math.max(acc.stockAfter,0)+'）'+
-    (acc.ok?'':' <span style="color:#ff8a8a">装置が足りません（加速装置は移動装置3つ分）</span>')+'</div>';
-  h += slotPanelHTML(p.side, p.kind, p.facing, settingDraft.dev, 'data-slot', { showTraitor:traitorVisible(p) });
-  // transfers from adjacent allies near same factory/planet
-  const allies = st.pieces.filter(q=>q.onBoard && q.side===p.side && q.id!==p.id && !q.shield &&
-    Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1 && q.dev.includes(1));
-  allies.forEach(q=>{
-    h += '<button class="btn small" data-transfer="'+q.id+'">隣の味方から⬢を1つ受け取る</button>';
-  });
-  h += '<div class="row"><button class="btn small gold" id="settingOkBtn" '+(acc.ok?'':'disabled')+'>確定（1手使う）</button>'+
-       '<button class="btn small" id="settingCancelBtn">✕ キャンセル</button></div>';
-  area.innerHTML = h;
-  area.querySelectorAll('[data-slot]').forEach(el=>{
-    el.onclick = () => {
-      const rel = +el.dataset.slot;
-      settingDraft.dev[rel] = (settingDraft.dev[rel]+1)%3;
-      if (settingDraft.dev.filter(d=>d>0).length > ssMaxDev(p)) settingDraft.dev[rel] = 0;
-      renderSettingEditor(p);
-    };
-  });
-  area.querySelectorAll('[data-transfer]').forEach(el=>{
-    el.onclick = () => {
-      const from = st.pieces.find(q=>q.id===+el.dataset.transfer);
-      const idx = from.dev.indexOf(1);
-      if (idx>=0){ from.dev[idx]=0; st.stock[p.side]++; SE.select(); }
-      renderSettingEditor(p); renderGame();
-    };
-  });
-  $('settingOkBtn').onclick = () => {
-    const events = ssDoSetting(st, p, settingDraft.dev, []);
-    if (events[0] && events[0].type==='error'){ setMsg(events[0].message); return; }
-    describeEvents(events, st.turn);
-    settingDraft = null;
-    finishTurn();
-  };
-  $('settingCancelBtn').onclick = () => { settingDraft=null; selectPiece(p); };
+  // Setting editor lives in the below-board popup (compact slot grid).
+  boardPopup = { pieceId:p.id, mode:'setting' };
+  renderBoardPopup();
+}
+function settingSlotTap(p, rel){
+  if (!settingDraft) return;
+  settingDraft.dev[rel] = (settingDraft.dev[rel]+1)%3;
+  if (settingDraft.dev.filter(d=>d>0).length > ssMaxDev(p)) settingDraft.dev[rel] = 0;
+  SE.select();
+  renderBoardPopup();
+}
+function settingTransfer(p, fromId){
+  const from = st.pieces.find(q=>q.id===fromId);
+  if (!from) return;
+  const idx = from.dev.indexOf(1);
+  if (idx>=0){ from.dev[idx]=0; st.stock[p.side]++; SE.select(); }
+  renderGame();
+}
+function confirmSetting(p){
+  if (!settingDraft) return;
+  const before = ssClone(st);
+  const events = ssDoSetting(st, p, settingDraft.dev, []);
+  if (events[0] && events[0].type==='error'){ setMsg(events[0].message); return; }
+  recordAction(before, st, st.turn, events);
+  describeEvents(events, st.turn);
+  settingDraft = null;
+  boardPopup = null; closeBoardPopup();
+  finishTurn();
 }
 /* ---- deploy ---- */
 function startDeploy(pieceId){
-  if (!humanTurn() || cmdFirstDone || uiPhase==='rotatePreview') return;
+  if (!humanTurn() || presenting || cmdFirstDone || uiPhase==='rotatePreview' || uiPhase==='setting') return;
+  boardPopup = null; closeBoardPopup();
   const p = st.pieces.find(q=>q.id===pieceId);
   deployPieceId = pieceId;
   selectedId = null;
@@ -1908,10 +2268,16 @@ function doDeployAt(x, y){
   finishDeploy(p, x, y, 0);
 }
 function finishDeploy(p, x, y, slot){
+  if (presenting) return;
+  const before = ssClone(st);
+  const side = st.turn;
   const events = ssDoDeploy(st, p, x, y, slot);
-  describeEvents(events, st.turn);
+  recordAction(before, st, side, events);
   deployPieceId = null;
-  finishTurn();
+  highlights = [];
+  $('actionArea').innerHTML = '';
+  // Show the deployment landing first; colony dice (finishTurn) after.
+  presentAction(before, ssClone(st), side, events, () => finishTurn(), { own:true });
 }
 /* ================= SETUP ================= */
 let setupSide = 'red', setupArr = [], setupSel = 0, setupCallback = null;
@@ -2052,6 +2418,7 @@ function buildGame(redSetup, blackSetup){
   st.ready = { red:true, black:true };
   logLines = [];
   cmdFirstDone = null;
+  lastActionReplay = null; displayState = null; presenting = false;
   clearSelection();
   showScreen('gameScreen');
   renderGame();
@@ -2187,6 +2554,38 @@ function buildGameSilent(redSetup, blackSetup){
   st.pieces = [...reds, ...blacks];
   st.phase = 'play'; st.turn = 'red'; st.ready = {red:true,black:true};
   logLines = []; cmdFirstDone = null;
+  lastActionReplay = null; displayState = null; presenting = false;
+}
+function applyOnlineDoc(doc){
+  if (!doc.game || mode!=='online') return;
+  const wasSetup = !st || st.phase!=='play';
+  const prev = (!wasSetup && st) ? ssClone(st) : null;
+  const prevTurn = prev ? prev.turn : null;
+  st = doc.game;
+  $('coverOverlay').classList.add('hidden');
+  showScreen('gameScreen');
+  clearSelection();
+  const opponentActed = prev && prevTurn!==mySide &&
+    JSON.stringify(prev.pieces)!==JSON.stringify(st.pieces);
+  if (opponentActed && !presenting){
+    // Show the online opponent's move step by step, like the CPU's.
+    const events = diffEvents(prev, st);
+    if (events.length){
+      recordAction(prev, st, prevTurn, events);
+      presentAction(prev, ssClone(st), prevTurn, events, () => {
+        if (pendingOnlineDoc){ const d = pendingOnlineDoc; pendingOnlineDoc = null; applyOnlineDoc(d); return; }
+        renderGame();
+        if (st.winner) showWin();
+        else setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
+      });
+      if (wasSetup && !st.winner) bgmStart('battle');
+      return;
+    }
+  }
+  renderGame();
+  if (st.winner) showWin();
+  else setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
+  if (wasSetup && !st.winner) bgmStart('battle');
 }
 function startOnlinePoll(){
   stopOnlinePoll();
@@ -2198,16 +2597,8 @@ function startOnlinePoll(){
       const doc = row.state;
       if ((doc.version||0) <= online.version) return;
       online.version = doc.version; online.doc = doc;
-      if (doc.game && mode==='online'){
-        const wasSetup = !st || st.phase!=='play';
-        st = doc.game;
-        $('coverOverlay').classList.add('hidden');
-        showScreen('gameScreen');
-        clearSelection(); renderGame();
-        if (st.winner) showWin();
-        else setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
-        if (wasSetup && !st.winner) bgmStart('battle');
-      }
+      if (presenting){ pendingOnlineDoc = doc; return; }
+      applyOnlineDoc(doc);
     } catch(e){ /* transient */ }
   }, 1500);
 }
@@ -2419,30 +2810,45 @@ function drawBattleFighter(ctx, f){
   const hull = f.side==='red' ? '#d63a1e' : '#2a3860';
   const dark = f.side==='red' ? '#6e1408' : '#0a0f22';
   const accent = f.side==='red' ? '#ffb02e' : '#39d5ff';
-  // engine flame
+  // blue-white booster + rear engine flames (as in the movie)
   const fl = 0.7 + Math.random()*0.6;
-  ctx.fillStyle = 'rgba(255,217,77,.9)';
-  ctx.beginPath(); ctx.moveTo(-s*0.16,s*0.42); ctx.lineTo(s*0.16,s*0.42);
-  ctx.lineTo(0,s*(0.42+0.34*fl)); ctx.closePath(); ctx.fill();
-  // wings
-  ctx.fillStyle = dark;
-  ctx.beginPath(); ctx.moveTo(-s*0.24,s*0.02); ctx.lineTo(-s*0.52,s*0.44);
-  ctx.lineTo(-s*0.24,s*0.44); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(s*0.24,s*0.02); ctx.lineTo(s*0.52,s*0.44);
-  ctx.lineTo(s*0.24,s*0.44); ctx.closePath(); ctx.fill();
-  // square hull + nose
+  ctx.fillStyle = 'rgba(159,220,255,.9)';
+  const flame = (x,y,dx,dy,w) => {
+    ctx.beginPath(); ctx.moveTo(x-w,y); ctx.lineTo(x+w,y);
+    ctx.lineTo(x+dx*fl,y+dy*fl); ctx.closePath(); ctx.fill();
+  };
+  flame(-s*0.26,s*0.26,-s*0.20,s*0.24,s*0.07);
+  flame( s*0.26,s*0.26, s*0.20,s*0.24,s*0.07);
+  flame(-s*0.08,s*0.40,-s*0.05,s*0.26,s*0.06);
+  flame( s*0.08,s*0.40, s*0.05,s*0.26,s*0.06);
+  // square hull with the corner forward (SHIKAKU): front/right/rear/left
+  // vertices with equal diagonals.
   ctx.fillStyle = hull;
   ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1,s*0.035);
   ctx.beginPath();
-  ctx.moveTo(0,-s*0.56); ctx.lineTo(s*0.27,-s*0.18); ctx.lineTo(s*0.27,s*0.44);
-  ctx.lineTo(-s*0.27,s*0.44); ctx.lineTo(-s*0.27,-s*0.18); ctx.closePath();
+  ctx.moveTo(0,-s*0.52); ctx.lineTo(s*0.52,0);
+  ctx.lineTo(0,s*0.52); ctx.lineTo(-s*0.52,0);
+  ctx.closePath();
   ctx.fill(); ctx.stroke();
-  // canopy
-  ctx.fillStyle = '#9fe3ff';
-  ctx.beginPath(); ctx.ellipse(0,-s*0.08,s*0.11,s*0.17,0,0,7); ctx.fill();
+  // symmetric diagonal boosters flanking the canopy
+  ctx.fillStyle = dark;
+  for (const m of [-1,1]){
+    ctx.save(); ctx.translate(m*s*0.26,s*0.16); ctx.rotate(-m*0.66);
+    ctx.beginPath(); ctx.roundRect(-s*0.075,-s*0.20,s*0.15,s*0.40,s*0.06); ctx.fill();
+    ctx.restore();
+  }
+  // long oval canopy with frame
+  ctx.fillStyle = '#173a55';
+  ctx.beginPath(); ctx.ellipse(0,-s*0.02,s*0.115,s*0.23,0,0,7); ctx.fill();
+  ctx.strokeStyle = 'rgba(220,235,255,.9)'; ctx.lineWidth = Math.max(1,s*0.025); ctx.stroke();
+  ctx.fillStyle = 'rgba(200,240,255,.85)';
+  ctx.beginPath(); ctx.ellipse(-s*0.04,-s*0.13,s*0.035,s*0.09,0,0,7); ctx.fill();
+  // beam-saber emitter glow at the nose corner
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(0,-s*0.52,s*0.035,0,7); ctx.fill();
   ctx.fillStyle = accent;
-  ctx.beginPath(); ctx.arc(-s*0.48,s*0.40,s*0.045,0,7); ctx.fill();
-  ctx.beginPath(); ctx.arc(s*0.48,s*0.40,s*0.045,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-s*0.52,0,s*0.04,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc(s*0.52,0,s*0.04,0,7); ctx.fill();
   ctx.restore();
 }
 function startBattleScene(){
@@ -2582,9 +2988,16 @@ let crawlStartTimer = null; // poster-only fallback if the movie is slow
 let crawlStarted = false;
 let openingToken = 0; // invalidates stale video callbacks after skip/replay
 let openingPosterOk = true; // gold-star poster shown while the movie loads
+/* The movie/poster live next to index.html on GitHub Pages. When this file
+   is opened standalone (chat attachment preview), relative paths cannot
+   load and the opening looks frozen on the poster, so fall back to the
+   published copies. */
+const OPENING_BASE = location.hostname === 'ryume793.github.io'
+  ? '' : 'https://ryume793.github.io/SPACE-SHOUGI/';
 { const pi = $('openingPoster');
+  if (OPENING_BASE) pi.src = OPENING_BASE + 'opening-poster.jpg';
   pi.onerror = () => { openingPosterOk = false; pi.classList.add('off'); };
-  if (pi.complete && !pi.naturalWidth) openingPosterOk = false;
+  if (pi.complete && !pi.naturalWidth && !OPENING_BASE) openingPosterOk = false;
 }
 /* Preload the opening movie in the background once the title screen is
    shown (idle time, ~1s), so pressing オープニング plays without the
@@ -2601,7 +3014,7 @@ function scheduleOpeningPreload(){
     if (!$('crawlWrap').classList.contains('hidden')) return;
     if (v.getAttribute('src')) return;
     v.preload = 'auto';
-    v.src = 'opening.mp4';
+    v.src = OPENING_BASE + 'opening.mp4';
     try { v.load(); } catch(e){}
   };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout:2500 });
@@ -2678,7 +3091,7 @@ function startOpeningVideo(token){
   };
   v.onerror = fallback;
   v.onended = () => { if (token === openingToken) hideCrawl(); };
-  if (!v.getAttribute('src')) v.src = 'opening.mp4'; // usually preloaded from the title screen
+  if (!v.getAttribute('src')) v.src = OPENING_BASE + 'opening.mp4'; // usually preloaded from the title screen
   try { if (v.ended || v.currentTime > 0.1) v.currentTime = 0; } catch(e){}
   // No loading flash when the preload already buffered enough to play.
   loading.classList.toggle('hidden', v.readyState >= 3);
@@ -2731,7 +3144,15 @@ $('soundBtn').onclick = () => {
   $('soundBtn').textContent = soundOn ? '🔊 音 ON' : '🔇 音 OFF';
   if (soundOn){ ac(); if (bgmMode) bgmStart(bgmMode); } else bgmStop();
 };
-$('quitBtn').onclick = () => { stopOnline(); bgmEnd(); showScreen('titleScreen'); };
+$('quitBtn').onclick = () => { stopOnline(); bgmEnd(); lastActionReplay = null; showScreen('titleScreen'); };
+$('winReplayBtn').onclick = () => {
+  if (!lastActionReplay || presenting) return;
+  $('winOverlay').classList.add('hidden');
+  showScreen('gameScreen');
+  const r = lastActionReplay;
+  presentAction(ssClone(r.before), ssClone(r.after), r.side,
+    JSON.parse(JSON.stringify(r.events)), () => showWin({ fromReplay:true }));
+};
 $('winAgainBtn').onclick = () => {
   $('winOverlay').classList.add('hidden');
   bgmEnd(); // result loop stops on leaving; battle BGM starts with the new game
