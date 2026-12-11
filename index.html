@@ -62,6 +62,17 @@
   .blinkLight2 { animation:colonyBlink 2.3s ease-in-out infinite; }
   .cell.hl { outline:3px solid #57e389; outline-offset:-3px; cursor:pointer; }
   .cell.hl-cap { outline:3px solid #ff5252; outline-offset:-3px; cursor:pointer; }
+  /* Beam-saber slash flash on capture (overlay on #boardWrap, survives re-render) */
+  .beamSlash { position:absolute; z-index:6; pointer-events:none; overflow:visible; }
+  .beamSlash::before { content:''; position:absolute; left:-18%; top:50%; width:136%; height:5px;
+    border-radius:3px; transform:rotate(-45deg); transform-origin:center;
+    background:linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent);
+    box-shadow:0 0 10px 3px var(--beam), 0 0 26px 8px var(--beam);
+    animation:beamSlashAnim .45s ease-out forwards; }
+  @keyframes beamSlashAnim {
+    0% { opacity:0; transform:rotate(-45deg) scaleX(.2); }
+    25% { opacity:1; transform:rotate(-45deg) scaleX(1); }
+    100% { opacity:0; transform:rotate(-45deg) scaleX(1.05); } }
   .piece { position:absolute; inset:2%; cursor:pointer; z-index:2;
     filter:drop-shadow(0 2px 4px rgba(0,0,0,.75)); }
   .piece.shield { opacity:.92; }
@@ -850,7 +861,10 @@ function noiseHit(dur, vol, delay, freq, ftype){
 }
 const SE = {
   move(){ tone(300, 900, 0.22, 'sine', 0.08); noiseHit(0.18, 0.04, 0, 2400); },
-  capture(){ noiseHit(0.55, 0.30, 0, 700); tone(160, 40, 0.55, 'sawtooth', 0.16); },
+  capture(){ // beam-saber shing, then the strike lands
+    tone(3400, 900, 0.16, 'sawtooth', 0.045);
+    noiseHit(0.14, 0.08, 0, 5200, 'bandpass');
+    noiseHit(0.55, 0.30, 0.05, 700); tone(160, 40, 0.55, 'sawtooth', 0.16, 0.05); },
   rotate(){ tone(500, 750, 0.12, 'square', 0.045); tone(750, 1000, 0.12, 'square', 0.04, 0.1); },
   dice(){ for (let i=0;i<5;i++) noiseHit(0.05, 0.12, i*0.11, 3200); },
   produce(){ [880,1174,1568].forEach((f,i)=>tone(f,f,0.22,'triangle',0.11,i*0.1)); },
@@ -1488,6 +1502,20 @@ function clearSelection(){
   $('actionArea').innerHTML = '';
 }
 /* ================= TURN FLOW ================= */
+function showBeamSlash(x, y, side){
+  // Brief diagonal beam-saber flash over the capture cell. Appended to
+  // #boardWrap (not #board) so board re-renders don't wipe it mid-flash.
+  try {
+    const wrap = $('boardWrap'); if (!wrap) return;
+    const d = document.createElement('div');
+    d.className = 'beamSlash';
+    d.style.left = (x*100/7)+'%'; d.style.top = (y*100/7)+'%';
+    d.style.width = (100/7)+'%'; d.style.height = (100/7)+'%';
+    d.style.setProperty('--beam', side==='red' ? 'rgba(255,70,90,.85)' : 'rgba(90,180,255,.85)');
+    wrap.appendChild(d);
+    setTimeout(()=>d.remove(), 520);
+  } catch(e){}
+}
 function describeEvents(events, side){
   for (const e of events){
     if (e.type==='capture'){
@@ -1495,6 +1523,8 @@ function describeEvents(events, side){
         e.kind==='traitor' ? '反逆者を捕獲（味方になります）' : 'SIKAKUを捕獲（盾にできます）';
       log((side==='red'?'🔴':'⚫')+' '+what);
       SE.capture();
+      const mv = events.find(ev=>ev.type==='move');
+      if (mv) showBeamSlash(mv.x, mv.y, side);
     }
     if (e.type==='deploy') log((side==='red'?'🔴':'⚫')+' '+(e.shield?'盾を配置':'機体を配置'));
     if (e.type==='setting'){
@@ -2214,7 +2244,8 @@ function buildManual(){
   '宇宙戦闘機「SIKAKU」のパワーアップに必要なエネルギーはこのコロニーの位置でしか生まれないため、' +
   'コロニーを制する者が戦争を制する。</p>' +
   '<p>コロニーを傷つけるわけにはいかない。だからこそ闘いは、四角い高機動宇宙戦闘機SIKAKUによる、' +
-  'ショートレンジ攻撃に特化したものとなった。敵機に肉薄し、至近距離で仕留めるしかないため、' +
+  'ショートレンジ攻撃に特化したものとなった。移動装置の加速で敵機に肉薄し、' +
+  '機体の角から放つ<b>ビームサーベル</b>の一撃で仕留める。そのため、' +
   '機体の動きを決める<b>移動装置</b>が何より重要になる。</p>' +
   '<div class="manFig">' +
     manFig(planetSVG('red'), '赤い星（基地）') +
@@ -2259,8 +2290,8 @@ function buildManual(){
   '装備できるのは最大4つ、指揮官だけは8つまで可能です。</p><ul>' +
   '<li><b>移動装置⬢</b>：その方向へ1マス進みます。</li>' +
   '<li><b>加速装置●</b>：その方向へ、機体にぶつかるまで何マスでも直進できます。</li></ul>' +
-  '<p>相手の機体がいるマスに進むと、その機体を<b>捕獲</b>できます。' +
-  '加速装置で遠くから一気に捕まえることも可能です。</p>' +
+  '<p>相手の機体がいるマスに進むと、加速の勢いのまま機体の角の<b>ビームサーベル</b>で斬りつけ、' +
+  'その機体を<b>捕獲</b>できます。加速装置で遠くから一気に捕まえることも可能です。</p>' +
 
   '<h3>手番の行動</h3>' +
   '<p>自分の手番では、次のうち<b>1つだけ</b>を行います。</p>' +
@@ -2371,7 +2402,7 @@ const STORY = '21XX年。地球環境の悪化により、人類は地球によ�
   '赤い星と黒い星は、不足する資源を分かち合い、共に栄えてきた。\n\n' +
   'しかしある事件を発端に、2つの惑星の間で資源をめぐる戦争が始まり、戦いは長期にわたっていた。\n\n' +
   '2つの星の間には、戦局を決める貴重な宇宙コロニー（生産工場）が3つ存在する。宇宙戦闘機「SIKAKU」のパワーアップに必要なエネルギーは、このコロニーの位置でしか生まれない。\n\n' +
-  'コロニーを傷つけるわけにはいかない。だからこそ闘いは、四角い高機動宇宙戦闘機SIKAKUによる、ショートレンジ攻撃に特化したものとなった。敵機に肉薄し、至近距離で仕留めるしかないのだ。\n\n' +
+  'コロニーを傷つけるわけにはいかない。だからこそ闘いは、四角い高機動宇宙戦闘機SIKAKUによる、ショートレンジ攻撃に特化したものとなった。移動装置の加速で敵機に肉薄し、機体の角から放つビームサーベルの一撃で仕留めるのだ。\n\n' +
   'だからこそ、機体の動きを決める移動装置が何より重要になる。\n\n' +
   'コロニーを制する者が、戦争を制する。\n\n' +
   '指揮官よ、機体に装置を装備し、反逆者の影に注意しながら、敵の惑星を目指せ――';
