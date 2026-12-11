@@ -105,7 +105,11 @@
   #diceBox { font-size:84px; }
   #crawlWrap { position:fixed; inset:0; z-index:70; background:#000; overflow:hidden;
     perspective:340px; -webkit-perspective:340px; }
-  #battleCv { position:absolute; inset:0; z-index:0; width:100%; height:100%; }
+  #openingPoster { position:absolute; inset:0; z-index:0; width:100%; height:100%;
+    object-fit:cover; opacity:1; transition:opacity .6s ease; pointer-events:none; }
+  #openingPoster.off { opacity:0; }
+  #battleCv { position:absolute; inset:0; z-index:0; width:100%; height:100%; display:none; }
+  #battleCv.on { display:block; }
   #openingVideo { position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:cover;
     opacity:0; transition:opacity .6s ease; pointer-events:none; background:#000; }
   #openingVideo.on { opacity:1; }
@@ -230,7 +234,8 @@
 
 <!-- OPENING CRAWL -->
 <div id="crawlWrap" class="hidden">
-  <video id="openingVideo" muted playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+  <img id="openingPoster" src="opening-poster.jpg" alt="">
+  <video id="openingVideo" poster="opening-poster.jpg" muted playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
   <canvas id="battleCv"></canvas>
   <div id="crawlDim"></div>
   <div id="crawlStage"><div id="crawl"></div></div>
@@ -2368,8 +2373,9 @@ const STORY = '21XX年。地球環境の悪化により、人類は地球によ�
   '工場を制する者が、戦争を制する。\n\n' +
   '指揮官よ、機体に装置を装備し、反逆者の影に注意しながら、敵の惑星を目指せ――';
 
-/* ================= OPENING BATTLE SCENE =================
-   Galactic nebula + red/black fighters dogfighting behind the story crawl. */
+/* ================= OPENING FALLBACK SCENE =================
+   Canvas battle scene, last resort only if both movie and poster fail.
+   Normal opening background is opening-poster.jpg, then opening.mp4. */
 let battleRAF = null, battleState = null;
 function drawBattleFighter(ctx, f){
   const s = f.size;
@@ -2539,6 +2545,11 @@ function stopBattleScene(){
 
 let crawlTimer = null;
 let openingToken = 0; // invalidates stale video callbacks after skip/replay
+let openingPosterOk = true; // gold-star poster shown while the movie loads
+{ const pi = $('openingPoster');
+  pi.onerror = () => { openingPosterOk = false; pi.classList.add('off'); };
+  if (pi.complete && !pi.naturalWidth) openingPosterOk = false;
+}
 function stopOpeningVideo(){
   const v = $('openingVideo');
   v.onplaying = v.onwaiting = v.onstalled = v.onerror = v.onended = null;
@@ -2552,6 +2563,7 @@ function hideCrawl(){
   bgmEnd(); // opening BGM stops on skip and on movie/crawl end alike
   stopOpeningVideo();
   stopBattleScene();
+  $('battleCv').classList.remove('on');
   const wrap = $('crawlWrap'), crawl = $('crawl');
   wrap.classList.add('hidden');
   crawl.classList.remove('run');
@@ -2563,17 +2575,23 @@ function startOpeningVideo(token){
   const v = $('openingVideo'), loading = $('crawlLoading');
   const fallback = () => {
     if (token !== openingToken) return;
-    // Video unavailable: keep the canvas battle scene running behind the crawl.
+    // Video unavailable: keep the gold-star poster behind the crawl.
+    // Canvas battle scene is last resort only, if the poster failed too.
     loading.classList.add('hidden');
     v.classList.remove('on');
-    if (!battleRAF) startBattleScene();
+    if (!openingPosterOk && !battleRAF){
+      $('battleCv').classList.add('on');
+      startBattleScene();
+    }
   };
   v.muted = true; // BGM is synthesized; muted+playsinline lets iOS autoplay after the tap
   v.onplaying = () => {
     if (token !== openingToken) return;
     loading.classList.add('hidden');
-    v.classList.add('on'); // fade the movie in over the canvas
-    stopBattleScene();     // movie replaces the canvas scene; save the CPU
+    v.classList.add('on'); // fade the movie in over the poster
+    $('openingPoster').classList.add('off');
+    stopBattleScene();
+    $('battleCv').classList.remove('on');
   };
   v.onwaiting = v.onstalled = () => {
     if (token === openingToken && !v.ended) loading.classList.remove('hidden');
@@ -2593,7 +2611,9 @@ $('openingBtn').onclick = () => {
   // Show first, then restart the CSS animation on the next frames.
   // (Resetting the animation while display:none left it frozen on iOS Safari.)
   wrap.classList.remove('hidden');
-  startBattleScene(); // immediate background while the movie loads / if it fails
+  // Gold-star poster is the background while the movie loads (no game-like canvas).
+  $('openingPoster').classList.toggle('off', !openingPosterOk);
+  $('battleCv').classList.remove('on');
   startOpeningVideo(token);
   crawl.classList.remove('run');
   void crawl.offsetWidth; // flush styles so removing .run takes effect
