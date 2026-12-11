@@ -940,7 +940,7 @@ const BGM_CHORDS = [
   [110.00, 164.81, 220.00, 277.18], // A
 ];
 const BGM_MELODY = [587.33,0,698.46,0, 880,0,698.46,587.33, 523.25,0,659.25,0, 554.37,0,440,0];
-let bgmMode = null; // 'opening' | 'battle'
+let bgmMode = null; // 'opening' | 'battle' | 'result-win' | 'result-lose'
 // Brass-like stab: detuned saws through a lowpass, short heroic envelope.
 function brass(freqs, dur, vol, delay){
   if (!soundOn || document.hidden) return;
@@ -999,24 +999,92 @@ function openingTick(){
   if (m) tone(m, m, 0.38, 'sawtooth', 0.028);
   bgmStep++;
 }
-let bgmTimerMode = null; // mode the running timer is playing (null = no timer)
-function bgmStart(modeName){
+// Result-screen loops: after the short win fanfare / lose sting, a gentle
+// ~11-12s phrase repeats softly so the result screen is never silent.
+// Win = warm major-key fanfare motif; lose = slow minor-key requiem.
+const RESULT_WIN_CHORDS = [
+  [261.63, 329.63, 392.00], // C
+  [246.94, 293.66, 392.00], // G/B
+  [220.00, 261.63, 329.63], // Am
+  [174.61, 220.00, 261.63], // F
+  [261.63, 329.63, 392.00], // C
+  [196.00, 246.94, 293.66], // G
+];
+const RESULT_WIN_MELODY = { 0:523.25, 2:659.25, 4:587.33, 6:783.99,
+  8:659.25, 10:523.25, 12:587.33, 14:698.46, 16:783.99, 18:659.25,
+  20:587.33, 22:493.88 };
+const RESULT_LOSE_CHORDS = [
+  [146.83, 220.00, 293.66, 349.23], // Dm
+  [116.54, 174.61, 233.08, 293.66], // Bb
+  [98.00, 146.83, 196.00, 233.08],  // Gm
+  [110.00, 164.81, 220.00, 277.18], // A
+];
+const RESULT_LOSE_MELODY = { 0:440.00, 3:349.23, 6:466.16, 9:349.23,
+  12:392.00, 15:293.66, 18:329.63, 21:277.18 };
+function resultTick(won){
+  const step = bgmStep % 24, bar = Math.floor(step/4);
+  if (won){
+    if (step % 4 === 0){
+      const chord = RESULT_WIN_CHORDS[bar];
+      chord.forEach(f => tone(f, f, 1.85, 'triangle', 0.024));
+      tone(chord[0]/2, chord[0]/2, 0.95, 'sine', 0.055);
+      brass(chord, 0.55, 0.016); // soft fanfare stab at each bar
+    }
+    const m = RESULT_WIN_MELODY[step];
+    if (m) tone(m, m, 0.52, 'triangle', 0.042);
+    if (step === 16 || step === 18) tone(1567.98, 1567.98, 0.45, 'sine', 0.018);
+  } else {
+    if (step % 6 === 0){
+      const chord = RESULT_LOSE_CHORDS[Math.floor(step/6)];
+      chord.forEach(f => tone(f, f, 2.95, 'triangle', 0.026));
+      tone(chord[0], chord[0], 1.60, 'sine', 0.060);
+    }
+    const m = RESULT_LOSE_MELODY[step];
+    if (m){ // choir-like requiem line: fundamental + soft octave
+      tone(m, m, 1.45, 'triangle', 0.036);
+      tone(m*2, m*2, 1.45, 'sine', 0.012);
+    }
+  }
+  bgmStep++;
+}
+let bgmTimerMode = null; // mode the running/pending timer is for (null = none)
+let bgmStartTimer = null; // delayed start (result loop follows the fanfare/sting)
+function bgmStart(modeName, delayMs){
   // bgmMode is the *desired* mode: retained while sound is off or the page is
   // hidden so playback can resume on toggle / next interaction. bgmEnd()
-  // clears it, after which nothing restarts music on result/title screens.
+  // clears it, after which nothing restarts music until a new game/opening.
+  // The result modes are desired only while the result screen is shown;
+  // leaving it (rematch/title/new game) calls bgmEnd() or starts battle BGM.
   modeName = modeName || bgmMode || 'battle';
+  const already = bgmTimerMode === modeName && (bgmTimer || bgmStartTimer);
   bgmMode = modeName;
-  if (!soundOn || document.hidden) return;
-  if (bgmTimer && bgmTimerMode === modeName) return;
+  if (already && soundOn && !document.hidden) return;
   bgmStop();
-  bgmStep = 0; bgmTimerMode = modeName;
-  const tick = () => { if (soundOn && !document.hidden && bgmMode)
-    (bgmMode==='battle' ? battleTick : openingTick)(); };
-  tick();
-  bgmTimer = setInterval(tick, modeName==='battle' ? 227 : 420);
+  if (!soundOn || document.hidden) return;
+  bgmTimerMode = modeName; // pending start counts, so repeats don't reschedule
+  const tickFn = modeName==='battle' ? battleTick
+    : modeName==='opening' ? openingTick
+    : () => resultTick(modeName==='result-win');
+  const interval = modeName==='battle' ? 227
+    : modeName==='opening' ? 420
+    : modeName==='result-win' ? 460 : 500; // 24 steps ≈ 11s win / 12s lose
+  const begin = () => {
+    bgmStartTimer = null;
+    if (!soundOn || document.hidden || bgmMode !== modeName){
+      if (bgmTimerMode === modeName) bgmTimerMode = null;
+      return;
+    }
+    bgmStep = 0;
+    const tick = () => { if (soundOn && !document.hidden && bgmMode === modeName) tickFn(); };
+    tick();
+    bgmTimer = setInterval(tick, interval);
+  };
+  if (delayMs > 0) bgmStartTimer = setTimeout(begin, delayMs);
+  else begin();
 }
-function bgmStop(){ // stop the timer only; desired mode kept for resume
+function bgmStop(){ // stop timers only; desired mode kept for resume
   if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
+  if (bgmStartTimer){ clearTimeout(bgmStartTimer); bgmStartTimer = null; }
   bgmTimerMode = null;
 }
 function bgmEnd(){ // music is over: no restart until a new game/opening starts
@@ -1515,9 +1583,17 @@ function showWin(){
     annihilation:'相手の機体をすべて倒した！' }[st.winReason] || '';
   $('winTitle').textContent = '🏆 ' + SIDE_NAME[st.winner] + 'の勝利！';
   $('winText').textContent = reasonText;
+  const won = mode==='2p' || st.winner===mySide;
+  const resultMode = won ? 'result-win' : 'result-lose';
+  const alreadyShown = bgmMode===resultMode &&
+    !$('winOverlay').classList.contains('hidden');
   $('winOverlay').classList.remove('hidden');
-  bgmEnd(); // battle BGM ends with the game; only the fanfare/sting plays
-  if (mode==='2p' || st.winner===mySide) SE.win(); else SE.lose();
+  if (alreadyShown) return; // e.g. online poll: don't replay fanfare/loop
+  // Battle BGM stops with the game (standing rule). The result screen is
+  // not silent, though: short fanfare/requiem first, then its gentle loop.
+  // bgmStart replaces any battle timer; leaving the result screen ends it.
+  bgmStart(resultMode, won ? 2400 : 2050);
+  if (won) SE.win(); else SE.lose();
 }
 function cpuTurn(){
   if (!st || st.winner || st.turn===mySide) return;
@@ -1560,7 +1636,7 @@ function finishTurnCpu(){
 /* ================= GAME INTERACTION ================= */
 function onGameCell(x, y){
   if (!humanTurn() || uiPhase==='rotatePreview') return;
-  ac(); bgmStart();
+  ac(); bgmStart('battle');
   const hl = highlights.find(d=>d.x===x&&d.y===y);
   if (hl && uiPhase==='deployTarget'){ doDeployAt(x,y); return; }
   if (hl && selectedId!==null){ doHumanMove(x,y); return; }
@@ -1944,7 +2020,7 @@ function buildGame(redSetup, blackSetup){
   log('🚀 戦闘開始！赤い星の先手');
   if (mode==='cpu' && st.turn!==mySide){ setMsg('CPUの手番です…'); setTimeout(cpuTurn, 900); }
   else setMsg('機体を選んでください');
-  bgmStart();
+  bgmStart('battle');
 }
 function coverScreen(title, text, btnLabel, cb){
   $('coverTitle').textContent = title;
@@ -2031,7 +2107,7 @@ async function joinRoom(code){
       st = row.state.game;
       showScreen('gameScreen'); clearSelection(); renderGame();
       if (st.winner) showWin(); // finished game: result only, no battle BGM
-      else { setMsg(st.turn===mySide ? 'あなたの手番です' : '相手の手番です…'); bgmStart(); }
+      else { setMsg(st.turn===mySide ? 'あなたの手番です' : '相手の手番です…'); bgmStart('battle'); }
     } else {
       onlineSetup();
     }
@@ -2056,7 +2132,7 @@ function onlineSetup(){
       if (doc.game){
         showScreen('gameScreen'); clearSelection(); renderGame();
         setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
-        bgmStart();
+        bgmStart('battle');
       } else {
         coverScreen('⏳ 相手の配置待ち', '相手が配置を終えると自動で始まります。部屋番号: '+online.code, 'OK', ()=>{});
         showScreen('titleScreen');
@@ -2092,7 +2168,7 @@ function startOnlinePoll(){
         clearSelection(); renderGame();
         if (st.winner) showWin();
         else setMsg(st.turn===mySide ? 'あなたの手番です。機体を選んでください' : '相手の手番です…');
-        if (wasSetup && !st.winner) bgmStart();
+        if (wasSetup && !st.winner) bgmStart('battle');
       }
     } catch(e){ /* transient */ }
   }, 1500);
@@ -2557,6 +2633,7 @@ $('soundBtn').onclick = () => {
 $('quitBtn').onclick = () => { stopOnline(); bgmEnd(); showScreen('titleScreen'); };
 $('winAgainBtn').onclick = () => {
   $('winOverlay').classList.add('hidden');
+  bgmEnd(); // result loop stops on leaving; battle BGM starts with the new game
   if (mode==='cpu') startCpuGame();
   else if (mode==='2p') start2pGame();
   else { stopOnline(); showScreen('titleScreen'); }
